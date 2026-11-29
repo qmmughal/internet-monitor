@@ -8,7 +8,8 @@ authors:
 repository-code: "https://github.com/qmmughal/internet-monitor"
 url: "https://qmmughal.github.io/internet-monitor/"
 license: MIT
-version: "1.3.0-dev"
+version: "1.3.0"
+date-released: "2026-11-29"
 abstract: >-
   Local-first network monitoring for Windows, Linux and macOS: per-app bandwidth usage,
   Wi-Fi analysis, LAN device discovery with device-type identification, a home-network

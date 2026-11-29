@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [Unreleased] — 1.3.0
+## [1.3.0] — 2026-11-29
 
 **Renamed from WiFi Monitor to Internet Monitor.** The command is now `internet-monitor` and the Python
 package `internet_monitor`. `wifi-monitor`, `cli/wifi-monitor.py`, `WIFI_MONITOR_*` environment variables
@@ -17,6 +17,21 @@ the API header is `X-Internet-Monitor` and MQTT topics default to `internet_moni
 Focus: monitor internet of any kind, and show which apps use it.
 
 ### Added
+- **Security Center** (Security page, `security`): attack signs (ARP-spoofing indicators, open evil-twin
+  Wi-Fi, DNS redirection of non-existent names), internet exposure (UPnP status and every router port
+  forward, public IP / double NAT / CGNAT), risky services on devices and this computer (Telnet, FTP, RDP,
+  VNC, RTSP cameras, MQTT, databases, unencrypted router admin), firewall state and DNS servers. Every
+  finding has evidence, why it matters and fix steps; copyable fix commands; one-click removal of a listed
+  UPnP port forward; score, category tabs, nav badge and alerts.
+- **Device identification** (`devices --identify`, Devices page): names via mDNS, NetBIOS and reverse DNS,
+  ~25 common service ports and web-page titles; device type (router, phone, tablet, computer, TV, speaker,
+  printer, camera, console, NAS, IoT, VM) with confidence and reasons; set the type yourself (`--type`);
+  Rename / Type / Open / Forget on each card; type filter chips and sorting; "This computer" listed;
+  one-click MAC vendor list download (`--update-vendors`).
+- **Themes**: System, Dark, Light, Midnight, Ocean, Arctic and Sand; charts recolour with the theme.
+- **Live view**: the whole dashboard on one screen; `?view=live&theme=…` for bookmarks and wall displays.
+- **start.bat / stop.bat** to start and stop the app by double-click on Windows.
+- Project website with a live demo, detailed README with screenshots and FAQ, `llms.txt`, `CITATION.cff`.
 - **Any connection type**: live download/upload per interface (Wi-Fi, Ethernet, VPN, mobile, virtual),
   primary-interface detection; throughput recorded in history, stats, CSV, Prometheus, MQTT and hub.
 - **Per-app usage** (`apps`, Apps & Traffic page): bytes downloaded/uploaded per app over any period and
@@ -26,6 +41,11 @@ Focus: monitor internet of any kind, and show which apps use it.
 - Diagnostics report network activity and the busiest apps, and link heavy traffic to latency problems.
 - Dashboard: Network Activity card with live chart; new Apps & Traffic page; status shows the active
   connection of any type.
+
+### Fixed
+- `pip install .` (non-editable) did not include the dashboard files, so the dashboard answered
+  "not found"; they now ship inside the package.
+- Page titles no longer include the sidebar badge count.
 
 ### Fixed (from testing on real Wi-Fi hardware)
 - Windows: request a fresh Wi-Fi scan before listing access points; some USB adapters do not
@@ -39,7 +59,7 @@ Focus: monitor internet of any kind, and show which apps use it.
 - `psutil` is now a dependency.
 - `status` exits 0 when online through any connection, even without Wi-Fi.
 
-## [Unreleased] — 1.2.0
+## [1.2.0] — unreleased (shipped as part of 1.3.0)
 
 Focus: everything beyond the core, except a database and an MCP server (deliberately out of scope).
 

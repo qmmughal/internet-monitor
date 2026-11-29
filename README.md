@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="src/assets/logo.svg" alt="Internet Monitor logo" width="80" />
+  <img src="https://raw.githubusercontent.com/qmmughal/internet-monitor/main/src/assets/logo.svg" alt="Internet Monitor logo" width="80" />
 </p>
 
 <h1 align="center">📡 Internet Monitor</h1>
@@ -15,20 +15,20 @@
   <a href="https://github.com/qmmughal/internet-monitor/stargazers"><img src="https://img.shields.io/github/stars/qmmughal/internet-monitor?style=flat-square&color=38bdf8" alt="GitHub stars"/></a>
   <img src="https://img.shields.io/badge/python-3.9%2B-3776ab?style=flat-square&logo=python&logoColor=white" alt="Python 3.9+"/>
   <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-475569?style=flat-square" alt="Windows, Linux, macOS"/>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green?style=flat-square" alt="MIT license"/></a>
+  <a href="https://github.com/qmmughal/internet-monitor/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-green?style=flat-square" alt="MIT license"/></a>
   <a href="https://github.com/qmmughal/internet-monitor/issues"><img src="https://img.shields.io/github/issues/qmmughal/internet-monitor?style=flat-square&color=f59e0b" alt="Issues"/></a>
 </p>
 
 <p align="center">
   <a href="https://qmmughal.github.io/internet-monitor/">Website</a> ·
   <a href="https://qmmughal.github.io/internet-monitor/demo/">Live demo</a> ·
-  <a href="docs/USAGE.md">Usage guide</a> ·
-  <a href="docs/INSTALLATION.md">Install</a> ·
+  <a href="https://github.com/qmmughal/internet-monitor/blob/main/docs/USAGE.md">Usage guide</a> ·
+  <a href="https://github.com/qmmughal/internet-monitor/blob/main/docs/INSTALLATION.md">Install</a> ·
   <a href="#-faq">FAQ</a>
 </p>
 
 <p align="center">
-  <img src="docs/images/dashboard.png" alt="Internet Monitor dashboard: Wi-Fi signal strength, signal history, gauge and connection info" width="900"/>
+  <img src="https://raw.githubusercontent.com/qmmughal/internet-monitor/main/docs/images/dashboard.png" alt="Internet Monitor dashboard: Wi-Fi signal strength, signal history, gauge and connection info" width="900"/>
 </p>
 
 ---
@@ -116,11 +116,11 @@ entirely on your own computer:
 
 | Live view (one screen, Midnight theme) | Device discovery with types |
 |---|---|
-| <img src="docs/images/liveview.png" alt="Live view: the whole internet monitor dashboard on one screen" /> | <img src="docs/images/devices.png" alt="Device discovery: network devices with type, vendor, services and actions" /> |
+| <img src="https://raw.githubusercontent.com/qmmughal/internet-monitor/main/docs/images/liveview.png" alt="Live view: the whole internet monitor dashboard on one screen" /> | <img src="https://raw.githubusercontent.com/qmmughal/internet-monitor/main/docs/images/devices.png" alt="Device discovery: network devices with type, vendor, services and actions" /> |
 
 | Security Center | Dashboard |
 |---|---|
-| <img src="docs/images/security.png" alt="Security Center: open ports, UPnP port forwards, Telnet and evil-twin findings with fixes" /> | <img src="docs/images/dashboard.png" alt="Dashboard with Wi-Fi signal strength history and gauge" /> |
+| <img src="https://raw.githubusercontent.com/qmmughal/internet-monitor/main/docs/images/security.png" alt="Security Center: open ports, UPnP port forwards, Telnet and evil-twin findings with fixes" /> | <img src="https://raw.githubusercontent.com/qmmughal/internet-monitor/main/docs/images/dashboard.png" alt="Dashboard with Wi-Fi signal strength history and gauge" /> |
 
 <sub>The screenshots use demo mode and sample data.</sub>
 
@@ -152,9 +152,9 @@ pip install ".[rich]"
 internet-monitor serve               # then open http://127.0.0.1:8765
 ```
 
-Everyday tasks are in the **[usage guide](docs/USAGE.md)**: "why is it slow?", "which app is using my
+Everyday tasks are in the **[usage guide](https://github.com/qmmughal/internet-monitor/blob/main/docs/USAGE.md)**: "why is it slow?", "which app is using my
 internet?", "is my network safe?" and "where is my Wi-Fi weak?". Full install options are in
-[INSTALLATION.md](docs/INSTALLATION.md).
+[INSTALLATION.md](https://github.com/qmmughal/internet-monitor/blob/main/docs/INSTALLATION.md).
 
 ### Example: troubleshoot your connection
 
@@ -238,7 +238,7 @@ Exit codes: `0` ok · `1` diagnostics found a problem · `2` usage error · `3` 
 | Devices, security check, diagnostics | ✅ | ✅ | ✅ |
 | Notes | 24H2+ needs **Location** access for Wi-Fi details | — | not yet verified on hardware |
 
-Full details: [docs/CAPABILITIES.md](docs/CAPABILITIES.md). Problems: [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
+Full details: [docs/CAPABILITIES.md](https://github.com/qmmughal/internet-monitor/blob/main/docs/CAPABILITIES.md). Problems: [docs/TROUBLESHOOTING.md](https://github.com/qmmughal/internet-monitor/blob/main/docs/TROUBLESHOOTING.md).
 
 **Tested on real hardware:** Windows 11 over Ethernet and Wi-Fi, including a failed internal adapter.
 Linux and macOS are covered by CI with captured command output.
@@ -256,8 +256,8 @@ Linux and macOS are covered by CI with captured command output.
   requires a custom header on every POST. No request value ever reaches an OS command. The only change the
   tool can make to your network is removing a UPnP port forward you choose in the Security Center.
 
-See [docs/PRIVACY.md](docs/PRIVACY.md), [docs/AI.md](docs/AI.md), [docs/DISTRIBUTED.md](docs/DISTRIBUTED.md) and
-[SECURITY.md](SECURITY.md). Settings: [docs/CONFIG.md](docs/CONFIG.md).
+See [docs/PRIVACY.md](https://github.com/qmmughal/internet-monitor/blob/main/docs/PRIVACY.md), [docs/AI.md](https://github.com/qmmughal/internet-monitor/blob/main/docs/AI.md), [docs/DISTRIBUTED.md](https://github.com/qmmughal/internet-monitor/blob/main/docs/DISTRIBUTED.md) and
+[SECURITY.md](https://github.com/qmmughal/internet-monitor/blob/main/SECURITY.md). Settings: [docs/CONFIG.md](https://github.com/qmmughal/internet-monitor/blob/main/docs/CONFIG.md).
 
 ## ❓ FAQ
 
@@ -320,7 +320,7 @@ tests/python/            pytest suite with captured OS output fixtures
 tests/unit.test.js       dashboard tests (loads the shipped JS)
 ```
 
-More: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+More: [docs/ARCHITECTURE.md](https://github.com/qmmughal/internet-monitor/blob/main/docs/ARCHITECTURE.md).
 
 ## 🧪 Development
 
@@ -331,15 +331,15 @@ python -m pytest -q          # Python tests (no Wi-Fi hardware needed)
 npm test                     # dashboard tests (Node 18+, no npm install needed)
 ```
 
-Contributions are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md). Sample OS output from non-English
+Contributions are welcome. Please read [CONTRIBUTING.md](https://github.com/qmmughal/internet-monitor/blob/main/CONTRIBUTING.md). Sample OS output from non-English
 locales or other hardware is especially useful for improving the parsers. If Internet Monitor helps you,
 **a ⭐ on GitHub helps others find it.**
 
-Roadmap and completed work: [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md).
+Roadmap and completed work: [docs/IMPLEMENTATION_PLAN.md](https://github.com/qmmughal/internet-monitor/blob/main/docs/IMPLEMENTATION_PLAN.md).
 
 ## 📄 License
 
-MIT © 2025 Internet Monitor Contributors. See [`LICENSE`](LICENSE).
+MIT © 2025 Internet Monitor Contributors. See [`LICENSE`](https://github.com/qmmughal/internet-monitor/blob/main/LICENSE).
 
 <sub>Keywords: network monitor, internet monitor, bandwidth monitor, per-app data usage, Wi-Fi analyzer, WiFi
 signal strength, network scanner, LAN scanner, device discovery, who is on my wifi, home network security,

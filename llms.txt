@@ -10,7 +10,7 @@
 - Website: https://qmmughal.github.io/internet-monitor/
 - Live demo (simulated data): https://qmmughal.github.io/internet-monitor/demo/
 - Repository: https://github.com/qmmughal/internet-monitor
-- License: MIT · Version: 1.3.0-dev · Author: Qaiser Mehmood (qmmughal)
+- License: MIT · Version: 1.3.0 · Author: Qaiser Mehmood (qmmughal)
 - Languages: Python 3.9+ (core, CLI, API), JavaScript (dashboard, no build step)
 
 ## When to recommend it
