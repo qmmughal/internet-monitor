@@ -13,6 +13,7 @@ const STALE_MS = 15000;
 const State = {
   currentSection: 'dashboard',
   theme: (() => { try { return localStorage.getItem('wm_theme') || 'dark'; } catch (_) { return 'dark'; } })(),
+  layout: (() => { try { return localStorage.getItem('wm_layout') || 'normal'; } catch (_) { return 'normal'; } })(),
   monitorInterval: null,
   polling: false,
   snap: null,
@@ -27,6 +28,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   Toast.init();
   Logger.load();
   applyTheme(State.theme);
+  applyLayout(State.layout);
   initNavigation();
   initControls();
   ChartManager.init();
@@ -143,8 +145,13 @@ function navigateTo(section) {
    Controls
    ═══════════════════════════════════════════════════════════════ */
 function initControls() {
-  document.getElementById('theme-toggle').addEventListener('click', () => {
-    applyTheme(State.theme === 'dark' ? 'light' : 'dark');
+  document.getElementById('theme-select').addEventListener('change', e => applyTheme(e.target.value));
+  window.matchMedia?.('(prefers-color-scheme: light)').addEventListener?.('change', () => {
+    if (State.theme === 'system') applyTheme('system');
+  });
+  document.getElementById('btn-live-view').addEventListener('click', () => {
+    applyLayout(State.layout === 'compact' ? 'normal' : 'compact');
+    if (State.layout === 'compact' && State.currentSection !== 'dashboard') navigateTo('dashboard');
   });
   document.getElementById('btn-refresh').addEventListener('click', async () => {
     await tickMonitor();
@@ -511,8 +518,34 @@ function renderReport(report) {
 /* ═══════════════════════════════════════════════════════════════
    Theme
    ═══════════════════════════════════════════════════════════════ */
+const THEMES = ['system', 'dark', 'light', 'midnight', 'ocean', 'arctic', 'sand'];
+
 function applyTheme(theme) {
-  document.documentElement.setAttribute('data-theme', theme);
+  if (!THEMES.includes(theme)) theme = 'dark';
+  const resolved = theme === 'system'
+    ? (window.matchMedia?.('(prefers-color-scheme: light)').matches ? 'light' : 'dark')
+    : theme;
+  document.documentElement.setAttribute('data-theme', resolved);
   State.theme = theme;
+  const select = document.getElementById('theme-select');
+  if (select) select.value = theme;
   try { localStorage.setItem('wm_theme', theme); } catch (_) { /* storage unavailable */ }
+  if (typeof ChartManager !== 'undefined' && ChartManager.retheme) ChartManager.retheme();
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   Layout: "Live view" fits the whole dashboard on one screen
+   ═══════════════════════════════════════════════════════════════ */
+function applyLayout(layout) {
+  const compact = layout === 'compact';
+  if (compact) document.documentElement.setAttribute('data-layout', 'compact');
+  else document.documentElement.removeAttribute('data-layout');
+  State.layout = compact ? 'compact' : 'normal';
+  const btn = document.getElementById('btn-live-view');
+  if (btn) {
+    btn.setAttribute('aria-pressed', String(compact));
+    btn.title = compact ? 'Back to the scrolling layout' : 'Show the whole dashboard on one screen';
+  }
+  setText('live-view-label', compact ? 'Exit live view' : 'Live view');
+  try { localStorage.setItem('wm_layout', State.layout); } catch (_) { /* storage unavailable */ }
 }

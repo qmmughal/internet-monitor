@@ -12,6 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/style.css" />
+  <script src="js/theme-init.js"></script>
 </head>
 <body>
   <!-- ── SIDEBAR ───────────────────────────────────────────────── -->
@@ -21,44 +22,40 @@
       <span class="sidebar-brand">Internet<strong>Monitor</strong></span>
     </div>
     <nav class="sidebar-nav">
-      <a href="#dashboard" class="nav-item active" id="nav-dashboard" data-section="dashboard">
+      <a href="#dashboard" class="nav-item active" id="nav-dashboard" data-section="dashboard" title="Dashboard">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
-        Dashboard
+        <span class="nav-label">Dashboard</span>
       </a>
-      <a href="#scanner" class="nav-item" id="nav-scanner" data-section="scanner">
+      <a href="#scanner" class="nav-item" id="nav-scanner" data-section="scanner" title="Network Scanner">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-        Network Scanner
+        <span class="nav-label">Network Scanner</span>
       </a>
-      <a href="#apps" class="nav-item" id="nav-apps" data-section="apps">
+      <a href="#apps" class="nav-item" id="nav-apps" data-section="apps" title="Apps &amp; Traffic">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12"/><polyline points="8 11 12 15 16 11"/><path d="M4 21h16"/><path d="M20 3v6M17 6l3-3 3 3"/></svg>
-        Apps &amp; Traffic
+        <span class="nav-label">Apps &amp; Traffic</span>
       </a>
-      <a href="#devices" class="nav-item" id="nav-devices" data-section="devices">
+      <a href="#devices" class="nav-item" id="nav-devices" data-section="devices" title="Devices">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
-        Devices
+        <span class="nav-label">Devices</span>
       </a>
-      <a href="#speedtest" class="nav-item" id="nav-speedtest" data-section="speedtest">
+      <a href="#speedtest" class="nav-item" id="nav-speedtest" data-section="speedtest" title="Speed Test">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
-        Speed Test
+        <span class="nav-label">Speed Test</span>
       </a>
-      <a href="#history" class="nav-item" id="nav-history" data-section="history">
+      <a href="#history" class="nav-item" id="nav-history" data-section="history" title="History">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22,12 18,12 15,21 9,3 6,12 2,12"/></svg>
-        History
+        <span class="nav-label">History</span>
       </a>
-      <a href="#alerts" class="nav-item" id="nav-alerts" data-section="alerts">
+      <a href="#alerts" class="nav-item" id="nav-alerts" data-section="alerts" title="Alerts">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-        Alerts
+        <span class="nav-label">Alerts</span>
         <span class="badge" id="alert-badge">0</span>
       </a>
     </nav>
     <div class="sidebar-footer">
-      <button type="button" class="theme-toggle" id="theme-toggle" title="Toggle theme" aria-label="Toggle light/dark theme">
-        <svg id="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
-        <svg id="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-      </button>
       <a href="https://github.com/qmmughal/internet-monitor" target="_blank" rel="noopener noreferrer" class="github-link" title="View on GitHub">
         <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/></svg>
-        GitHub
+        <span class="nav-label">GitHub</span>
       </a>
     </div>
   </aside>
@@ -76,6 +73,23 @@
           <span class="status-dot active" id="status-dot"></span>
           <span id="status-text">Starting…</span>
         </div>
+        <label class="theme-picker" title="Colour theme">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="13.5" cy="6.5" r="1.5"/><circle cx="17.5" cy="10.5" r="1.5"/><circle cx="8.5" cy="7.5" r="1.5"/><circle cx="6.5" cy="12.5" r="1.5"/><path d="M12 2a10 10 0 0 0 0 20c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2h2.4A5.6 5.6 0 0 0 22 9.8C22 5.5 17.5 2 12 2z"/></svg>
+          <span class="visually-hidden">Theme</span>
+          <select class="select-sm" id="theme-select">
+            <option value="system">System</option>
+            <option value="dark">Dark</option>
+            <option value="light">Light</option>
+            <option value="midnight">Midnight</option>
+            <option value="ocean">Ocean</option>
+            <option value="arctic">Arctic</option>
+            <option value="sand">Sand</option>
+          </select>
+        </label>
+        <button type="button" class="btn btn-outline" id="btn-live-view" aria-pressed="false" title="Show the whole dashboard on one screen">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
+          <span id="live-view-label">Live view</span>
+        </button>
         <button type="button" class="btn btn-primary" id="btn-refresh">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
           Refresh
@@ -87,14 +101,14 @@
     <div class="mode-banner" id="mode-banner" role="status" hidden></div>
 
     <!-- ── DASHBOARD SECTION ──────────────────────────────────── -->
-    <section class="section" id="section-dashboard">
+    <section class="section dashboard" id="section-dashboard">
       <div class="section-header">
         <h1>Network Overview</h1>
         <p>Your connection (Wi-Fi, Ethernet, VPN or mobile), Wi-Fi signal and activity</p>
       </div>
 
       <!-- KPI Cards -->
-      <div class="kpi-grid">
+      <div class="kpi-grid dash-kpis">
         <div class="kpi-card" id="kpi-signal">
           <div class="kpi-icon signal-icon">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M10.54 16.1a6 6 0 0 1 2.92 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>
@@ -139,7 +153,7 @@
 
       <!-- Charts Row -->
       <div class="charts-row">
-        <div class="card chart-card">
+        <div class="card chart-card dash-signal">
           <div class="card-header">
             <span class="card-title">Signal Strength History</span>
             <div class="card-actions">
@@ -151,10 +165,10 @@
               </select>
             </div>
           </div>
-          <canvas id="signal-chart" height="200"></canvas>
+          <div class="chart-box chart-box-signal"><canvas id="signal-chart"></canvas></div>
         </div>
 
-        <div class="card chart-card-sm">
+        <div class="card chart-card-sm dash-gauge">
           <div class="card-header">
             <span class="card-title">Signal Gauge</span>
           </div>
@@ -168,7 +182,7 @@
 
       <!-- Channel Heatmap & Band Info -->
       <div class="charts-row">
-        <div class="card flex-1">
+        <div class="card flex-1 dash-channels">
           <div class="card-header">
             <span class="card-title">Access Points per Channel</span>
             <span class="badge badge-info" id="active-channel-badge">Ch —</span>
@@ -177,7 +191,7 @@
             <div class="channel-loading">Scanning channels…</div>
           </div>
         </div>
-        <div class="card card-sm">
+        <div class="card card-sm dash-info">
           <div class="card-header"><span class="card-title">Connection Info</span></div>
           <div class="info-list" id="connection-info">
             <div class="info-row"><span class="info-key">SSID</span><span class="info-val" id="info-ssid">—</span></div>
@@ -194,7 +208,7 @@
       </div>
 
       <!-- Network activity: any connection type (requires the local API) -->
-      <div class="card mt-4" id="activity-card" hidden>
+      <div class="card mt-4 dash-activity" id="activity-card" hidden>
         <div class="card-header">
           <span class="card-title">Network Activity</span>
           <span class="small muted" id="activity-conn">—</span>
@@ -204,14 +218,14 @@
             <div class="stat-tile"><div class="stat-title">Download now</div><div class="stat-value" id="activity-rx">—</div></div>
             <div class="stat-tile"><div class="stat-title">Upload now</div><div class="stat-value" id="activity-tx">—</div></div>
           </div>
-          <div class="activity-chart"><canvas id="traffic-chart" height="160"></canvas></div>
+          <div class="activity-chart chart-box chart-box-traffic"><canvas id="traffic-chart"></canvas></div>
         </div>
         <div class="small muted mt-2">Busiest apps, last 5 minutes · <a href="#apps" class="link" id="activity-more">details</a></div>
         <div class="diag-result" id="activity-apps"></div>
       </div>
 
       <!-- Connectivity check (requires the local API) -->
-      <div class="card mt-4" id="diagnostics-card">
+      <div class="card mt-4 dash-diag" id="diagnostics-card">
         <div class="card-header">
           <span class="card-title">Connectivity Check</span>
           <button type="button" class="btn btn-primary btn-sm" id="btn-diagnose">Run check</button>

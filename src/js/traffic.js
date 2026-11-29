@@ -58,11 +58,11 @@ const TrafficView = (() => {
       data: {
         labels: [],
         datasets: [
-          { label: 'Download', data: [], borderColor: '#34d399', backgroundColor: 'rgba(52,211,153,0.08)',
+          { label: 'Download', data: [], themeColor: '--accent-3', themeFill: 0.1,
             borderWidth: 2, fill: true, tension: 0.3, pointRadius: 0 },
-          { label: 'Upload', data: [], borderColor: '#38bdf8', backgroundColor: 'rgba(56,189,248,0.06)',
+          { label: 'Upload', data: [], themeColor: '--accent', themeFill: 0.08,
             borderWidth: 2, fill: true, tension: 0.3, pointRadius: 0 },
-        ],
+        ].map(ChartManager.paintDataset),
       },
       options: {
         responsive: true,

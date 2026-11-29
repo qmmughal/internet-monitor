@@ -4,6 +4,9 @@ A practical guide for everyday use. Install it first ([INSTALLATION.md](INSTALLA
 
 ## Start it
 
+**Windows, by double-click:** run `start.bat` in the project folder. It starts the server in a
+minimized window and opens the dashboard. Run `stop.bat` to stop it.
+
 **Windows (PowerShell)**
 
 ```powershell
@@ -38,6 +41,16 @@ history and alerts.
 | **Speed Test** | Download/upload speed, latency and jitter |
 | **History** | Signal, router and internet latency, DNS time and throughput over time, roaming and disconnect events, CSV/JSON export, and the signal survey |
 | **Alerts** | Problems detected automatically (weak signal, latency spikes, slow DNS, disconnects, new devices), with the evidence |
+
+**Themes.** Pick a colour theme from the top bar: System (follows your OS), Dark, Light,
+Midnight (true black), Ocean, Arctic or Sand. Your choice is remembered.
+
+**Live view.** Click **Live view** in the top bar to fit the whole dashboard on one screen with
+no scrolling: the sidebar shrinks to icons and signal, traffic, busiest apps, channels,
+connectivity check and connection info sit side by side. It suits a second monitor or a
+wall display. Click **Exit live view** to go back. You can also bookmark
+`http://127.0.0.1:8765/?view=live&theme=midnight`; `view` takes `live` or `normal` and `theme`
+takes any theme name in lower case.
 
 Every value says where it came from: *measured*, *estimated* (for example dBm derived from a
 percentage), or *simulated* (demo mode only). Missing data is shown as missing, never invented.
