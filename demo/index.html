@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Internet Monitor: open-source network monitor, Wi-Fi analyzer, device discovery and home network security scanner. Per-app bandwidth, open ports and UPnP exposure, diagnostics." />
+  <meta name="keywords" content="internet monitor, network monitor, bandwidth monitor, wifi analyzer, signal strength, network scanner, device discovery, home network security, open ports, upnp, speed test, open source" />
+  <meta property="og:title" content="Internet Monitor — Open Source Network Analyzer" />
+  <meta property="og:description" content="Per-app bandwidth, Wi-Fi analyzer, device discovery, open ports &amp; UPnP exposure and connectivity diagnostics. Free and local-first." />
+  <title>Internet Monitor — Open Source Network Analyzer</title>
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="js/theme-init.js"></script>
+</head>
+<body>
+  <!-- ── SIDEBAR ───────────────────────────────────────────────── -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <img src="assets/logo.svg" alt="Internet Monitor Logo" id="logo-img" />
+      <span class="sidebar-brand">Internet<strong>Monitor</strong></span>
+    </div>
+    <nav class="sidebar-nav">
+      <a href="#dashboard" class="nav-item active" id="nav-dashboard" data-section="dashboard" title="Dashboard">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        <span class="nav-label">Dashboard</span>
+      </a>
+      <a href="#scanner" class="nav-item" id="nav-scanner" data-section="scanner" title="Network Scanner">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <span class="nav-label">Network Scanner</span>
+      </a>
+      <a href="#apps" class="nav-item" id="nav-apps" data-section="apps" title="Apps &amp; Traffic">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12"/><polyline points="8 11 12 15 16 11"/><path d="M4 21h16"/><path d="M20 3v6M17 6l3-3 3 3"/></svg>
+        <span class="nav-label">Apps &amp; Traffic</span>
+      </a>
+      <a href="#devices" class="nav-item" id="nav-devices" data-section="devices" title="Devices">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+        <span class="nav-label">Devices</span>
+      </a>
+      <a href="#security" class="nav-item" id="nav-security" data-section="security" title="Security">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
+        <span class="nav-label">Security</span>
+        <span class="badge" id="security-badge" data-count="0">0</span>
+      </a>
+      <a href="#speedtest" class="nav-item" id="nav-speedtest" data-section="speedtest" title="Speed Test">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+        <span class="nav-label">Speed Test</span>
+      </a>
+      <a href="#history" class="nav-item" id="nav-history" data-section="history" title="History">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22,12 18,12 15,21 9,3 6,12 2,12"/></svg>
+        <span class="nav-label">History</span>
+      </a>
+      <a href="#alerts" class="nav-item" id="nav-alerts" data-section="alerts" title="Alerts">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <span class="nav-label">Alerts</span>
+        <span class="badge" id="alert-badge">0</span>
+      </a>
+    </nav>
+    <div class="sidebar-footer">
+      <a href="https://github.com/qmmughal/internet-monitor" target="_blank" rel="noopener noreferrer" class="github-link" title="View on GitHub">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/></svg>
+        <span class="nav-label">GitHub</span>
+      </a>
+    </div>
+  </aside>
+
+  <!-- ── MAIN ──────────────────────────────────────────────────── -->
+  <main class="main-content">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <button type="button" class="sidebar-toggle" id="sidebar-toggle" title="Toggle sidebar" aria-label="Toggle navigation">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <div class="topbar-title" id="page-title">Dashboard</div>
+      <div class="topbar-actions">
+        <div class="status-indicator" id="status-indicator">
+          <span class="status-dot active" id="status-dot"></span>
+          <span id="status-text">Starting…</span>
+        </div>
+        <label class="theme-picker" title="Colour theme">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="13.5" cy="6.5" r="1.5"/><circle cx="17.5" cy="10.5" r="1.5"/><circle cx="8.5" cy="7.5" r="1.5"/><circle cx="6.5" cy="12.5" r="1.5"/><path d="M12 2a10 10 0 0 0 0 20c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2h2.4A5.6 5.6 0 0 0 22 9.8C22 5.5 17.5 2 12 2z"/></svg>
+          <span class="visually-hidden">Theme</span>
+          <select class="select-sm" id="theme-select">
+            <option value="system">System</option>
+            <option value="dark">Dark</option>
+            <option value="light">Light</option>
+            <option value="midnight">Midnight</option>
+            <option value="ocean">Ocean</option>
+            <option value="arctic">Arctic</option>
+            <option value="sand">Sand</option>
+          </select>
+        </label>
+        <button type="button" class="btn btn-outline" id="btn-live-view" aria-pressed="false" title="Show the whole dashboard on one screen">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
+          <span id="live-view-label">Live view</span>
+        </button>
+        <button type="button" class="btn btn-primary" id="btn-refresh">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+          Refresh
+        </button>
+      </div>
+    </header>
+
+    <!-- Data-source banner: says whether values are measured or simulated -->
+    <div class="mode-banner" id="mode-banner" role="status" hidden></div>
+
+    <!-- ── DASHBOARD SECTION ──────────────────────────────────── -->
+    <section class="section dashboard" id="section-dashboard">
+      <div class="section-header">
+        <h1>Network Overview</h1>
+        <p>Your connection (Wi-Fi, Ethernet, VPN or mobile), Wi-Fi signal and activity</p>
+      </div>
+
+      <!-- KPI Cards -->
+      <div class="kpi-grid dash-kpis">
+        <div class="kpi-card" id="kpi-signal">
+          <div class="kpi-icon signal-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M10.54 16.1a6 6 0 0 1 2.92 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>
+          </div>
+          <div class="kpi-info">
+            <div class="kpi-value" id="kpi-signal-value">—</div>
+            <div class="kpi-label">Signal Strength</div>
+            <div class="kpi-sub" id="kpi-signal-quality">Scanning…</div>
+          </div>
+        </div>
+        <div class="kpi-card" id="kpi-network">
+          <div class="kpi-icon network-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+          </div>
+          <div class="kpi-info">
+            <div class="kpi-value" id="kpi-network-value">—</div>
+            <div class="kpi-label">Connected Network</div>
+            <div class="kpi-sub" id="kpi-network-band">—</div>
+          </div>
+        </div>
+        <div class="kpi-card" id="kpi-devices">
+          <div class="kpi-icon devices-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+          </div>
+          <div class="kpi-info">
+            <div class="kpi-value" id="kpi-devices-value">0</div>
+            <div class="kpi-label">Devices on Network</div>
+            <div class="kpi-sub" id="kpi-devices-sub">Scanning…</div>
+          </div>
+        </div>
+        <div class="kpi-card" id="kpi-latency">
+          <div class="kpi-icon latency-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          </div>
+          <div class="kpi-info">
+            <div class="kpi-value" id="kpi-latency-value">—</div>
+            <div class="kpi-label">Latency</div>
+            <div class="kpi-sub" id="kpi-latency-sub">Not measured</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Charts Row -->
+      <div class="charts-row">
+        <div class="card chart-card dash-signal">
+          <div class="card-header">
+            <span class="card-title">Signal Strength History</span>
+            <div class="card-actions">
+              <select class="select-sm" id="signal-range">
+                <option value="60">1 min</option>
+                <option value="300" selected>5 min</option>
+                <option value="900">15 min</option>
+                <option value="3600">1 hr</option>
+              </select>
+            </div>
+          </div>
+          <div class="chart-box chart-box-signal"><canvas id="signal-chart"></canvas></div>
+        </div>
+
+        <div class="card chart-card-sm dash-gauge">
+          <div class="card-header">
+            <span class="card-title">Signal Gauge</span>
+          </div>
+          <div class="gauge-wrapper">
+            <canvas id="gauge-canvas" width="200" height="140"></canvas>
+            <div class="gauge-value" id="gauge-value">—</div>
+            <div class="gauge-label" id="gauge-label">dBm</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Channel Heatmap & Band Info -->
+      <div class="charts-row">
+        <div class="card flex-1 dash-channels">
+          <div class="card-header">
+            <span class="card-title">Access Points per Channel</span>
+            <span class="badge badge-info" id="active-channel-badge">Ch —</span>
+          </div>
+          <div class="channel-map" id="channel-map">
+            <div class="channel-loading">Scanning channels…</div>
+          </div>
+        </div>
+        <div class="card card-sm dash-info">
+          <div class="card-header"><span class="card-title">Connection Info</span></div>
+          <div class="info-list" id="connection-info">
+            <div class="info-row"><span class="info-key">SSID</span><span class="info-val" id="info-ssid">—</span></div>
+            <div class="info-row"><span class="info-key">BSSID</span><span class="info-val mono" id="info-bssid">—</span></div>
+            <div class="info-row"><span class="info-key">Security</span><span class="info-val" id="info-security">—</span></div>
+            <div class="info-row"><span class="info-key">Frequency</span><span class="info-val" id="info-freq">—</span></div>
+            <div class="info-row"><span class="info-key">Channel</span><span class="info-val" id="info-channel">—</span></div>
+            <div class="info-row"><span class="info-key">IP Address</span><span class="info-val mono" id="info-ip">—</span></div>
+            <div class="info-row"><span class="info-key">Link Rate</span><span class="info-val" id="info-rate">—</span></div>
+            <div class="info-row"><span class="info-key">Gateway</span><span class="info-val mono" id="info-gateway">—</span></div>
+            <div class="info-row"><span class="info-key">Updated</span><span class="info-val small" id="info-updated">—</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Network activity: any connection type (requires the local API) -->
+      <div class="card mt-4 dash-activity" id="activity-card" hidden>
+        <div class="card-header">
+          <span class="card-title">Network Activity</span>
+          <span class="small muted" id="activity-conn">—</span>
+        </div>
+        <div class="activity-row">
+          <div class="activity-rates">
+            <div class="stat-tile"><div class="stat-title">Download now</div><div class="stat-value" id="activity-rx">—</div></div>
+            <div class="stat-tile"><div class="stat-title">Upload now</div><div class="stat-value" id="activity-tx">—</div></div>
+          </div>
+          <div class="activity-chart chart-box chart-box-traffic"><canvas id="traffic-chart"></canvas></div>
+        </div>
+        <div class="small muted mt-2">Busiest apps, last 5 minutes · <a href="#apps" class="link" id="activity-more">details</a></div>
+        <div class="diag-result" id="activity-apps"></div>
+      </div>
+
+      <!-- Connectivity check (requires the local API) -->
+      <div class="card mt-4 dash-diag" id="diagnostics-card">
+        <div class="card-header">
+          <span class="card-title">Connectivity Check</span>
+          <button type="button" class="btn btn-primary btn-sm" id="btn-diagnose">Run check</button>
+        </div>
+        <div class="diag-result" id="diagnostics-result" aria-live="polite">
+          <div class="empty-state">Tests the network link, router, DNS, HTTPS and latency, then explains what it finds. Nothing on your system is changed.</div>
+        </div>
+        <form class="ask-row" id="ask-form" hidden>
+          <label class="visually-hidden" for="ask-input">Question about your connection</label>
+          <input class="input-sm ask-input" type="text" id="ask-input" maxlength="500" placeholder="Ask: why are my video calls unstable?" />
+          <button class="btn btn-outline btn-sm" type="submit" id="btn-ask">Explain</button>
+        </form>
+        <div class="small muted" id="ask-note"></div>
+        <div class="diag-result" id="ask-result" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- ── SCANNER SECTION ────────────────────────────────────── -->
+    <section class="section hidden" id="section-scanner">
+      <div class="section-header">
+        <h1>Network Scanner</h1>
+        <p>Discover all nearby wireless networks and analyze their properties</p>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Nearby Networks</span>
+          <div class="card-actions">
+            <input class="input-sm" type="text" id="scanner-filter" placeholder="Filter networks…" aria-label="Filter networks" />
+            <button type="button" class="btn btn-primary" id="btn-scan">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+              Scan
+            </button>
+          </div>
+        </div>
+        <div class="table-wrapper">
+          <table class="data-table" id="networks-table">
+            <thead>
+              <tr>
+                <th scope="col">Signal</th>
+                <th scope="col">SSID</th>
+                <th scope="col">BSSID</th>
+                <th scope="col">Band</th>
+                <th scope="col">Channel</th>
+                <th scope="col">Security</th>
+                <th scope="col">dBm</th>
+                <th scope="col">Quality</th>
+              </tr>
+            </thead>
+            <tbody id="networks-tbody">
+              <tr><td colspan="8" class="empty-state">Click <strong>Scan</strong> to discover networks</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <!-- Radar Chart for nearby networks -->
+      <div class="charts-row mt-4">
+        <div class="card flex-1">
+          <div class="card-header"><span class="card-title">Signal Distribution</span></div>
+          <canvas id="networks-bar-chart" height="220"></canvas>
+        </div>
+        <div class="card flex-1">
+          <div class="card-header"><span class="card-title">Band Distribution</span></div>
+          <canvas id="band-donut-chart" height="220"></canvas>
+        </div>
+      </div>
+      <div class="card mt-4" id="channel-card">
+        <div class="card-header"><span class="card-title">Channel Recommendation</span></div>
+        <div class="diag-result" id="channel-result">
+          <div class="empty-state">Run a scan to analyse channel congestion.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── APPS & TRAFFIC SECTION ─────────────────────────────── -->
+    <section class="section hidden" id="section-apps">
+      <div class="section-header">
+        <h1>Apps &amp; Traffic</h1>
+        <p>What is using your internet connection — on Wi-Fi, Ethernet, VPN or mobile data</p>
+      </div>
+      <div class="empty-state" id="apps-unavailable" hidden>
+        Per-app usage and live traffic need real measurements. Start <code>internet-monitor serve</code> and open
+        <code>http://127.0.0.1:8765</code>.
+      </div>
+      <div id="apps-content">
+        <div class="card">
+          <div class="card-header"><span class="card-title">Network Interfaces</span><span class="small muted">live, every 3 s</span></div>
+          <div class="table-wrapper">
+            <table class="data-table">
+              <thead><tr><th scope="col">Interface</th><th scope="col">Type</th><th scope="col">Link</th><th scope="col">Address</th><th scope="col">Download</th><th scope="col">Upload</th></tr></thead>
+              <tbody id="iface-tbody"><tr><td colspan="6" class="empty-state">Waiting for the first reading…</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card mt-4">
+          <div class="card-header">
+            <span class="card-title">Top Apps by Data</span>
+            <div class="card-actions">
+              <label class="visually-hidden" for="apps-window">Period</label>
+              <select class="select-sm" id="apps-window">
+                <option value="live">Right now</option>
+                <option value="300">Last 5 min</option>
+                <option value="3600" selected>Last hour</option>
+                <option value="86400">Last 24 h</option>
+                <option value="604800">Last 7 days</option>
+              </select>
+              <button type="button" class="btn btn-outline btn-sm" id="btn-apps-refresh">Refresh</button>
+            </div>
+          </div>
+          <div class="table-wrapper">
+            <table class="data-table">
+              <thead><tr><th scope="col">App</th><th scope="col">Downloaded</th><th scope="col">Uploaded</th><th scope="col">Share</th><th scope="col">Running</th></tr></thead>
+              <tbody id="apps-tbody"><tr><td colspan="5" class="empty-state">Loading…</td></tr></tbody>
+            </table>
+          </div>
+          <div class="small muted" id="apps-note"></div>
+        </div>
+        <div class="card mt-4">
+          <div class="card-header">
+            <span class="card-title">Live Connections by App</span>
+            <button type="button" class="btn btn-outline btn-sm" id="btn-conn-refresh">Refresh</button>
+          </div>
+          <div class="diag-result" id="conn-list"><div class="empty-state">Loading…</div></div>
+          <div class="small muted">Shows who each app is connected to right now — not how much data flows. Remote addresses are not looked up.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── DEVICES SECTION ────────────────────────────────────── -->
+    <section class="section hidden" id="section-devices">
+      <div class="section-header">
+        <h1>Device Discovery</h1>
+        <p>Monitor all devices connected to your network</p>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Connected Devices</span>
+          <div class="card-actions">
+            <input class="input-sm" type="text" id="device-filter" placeholder="Filter by name, IP, vendor…" aria-label="Filter devices" />
+            <select class="select-sm" id="device-type-filter" aria-label="Filter by device type" hidden>
+              <option value="">All types</option>
+            </select>
+            <select class="select-sm" id="device-sort" aria-label="Sort devices" hidden>
+              <option value="ip">Sort: IP</option>
+              <option value="name">Sort: name</option>
+              <option value="type">Sort: type</option>
+              <option value="seen">Sort: first seen</option>
+            </select>
+            <label class="small probe-label" id="identify-label" hidden title="Look up each device's name and common services to tell what it is (sends a few packets to each device, up to ~25 s)"><input type="checkbox" id="device-identify" checked /> Identify</label>
+            <label class="small probe-label" id="probe-label" hidden title="Ping every address on your local network first so quiet devices show up"><input type="checkbox" id="device-probe" /> Active probe</label>
+            <button type="button" class="btn btn-primary" id="btn-device-scan">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg>
+              Discover
+            </button>
+          </div>
+        </div>
+        <div class="device-summary" id="device-summary" hidden></div>
+        <div class="devices-grid" id="devices-grid">
+          <div class="empty-state">Click <strong>Discover</strong> to find devices on your network</div>
+        </div>
+        <div class="small muted device-notes" id="device-notes"></div>
+      </div>
+      <div class="card mt-4" id="security-card" hidden>
+        <div class="card-header"><span class="card-title">Security Observations</span></div>
+        <div class="diag-result" id="security-result"></div>
+      </div>
+    </section>
+
+    <!-- ── SECURITY SECTION ───────────────────────────────────── -->
+    <section class="section hidden" id="section-security">
+      <div class="section-header">
+        <h1>Security Center</h1>
+        <p>Signs of attacks, what is exposed to the internet, risky services on your network, and how to fix them</p>
+      </div>
+      <div class="empty-state" id="sec-unavailable" hidden>
+        The security check uses real measurements. Start <code>internet-monitor serve</code> (without <code>--demo</code>)
+        and open <code>http://127.0.0.1:8765</code>.
+      </div>
+      <div id="sec-content">
+        <div class="card sec-hero">
+          <div class="sec-score" id="sec-score" aria-live="polite">
+            <svg viewBox="0 0 120 120" aria-hidden="true"><circle class="sec-ring-track" cx="60" cy="60" r="52"/><circle class="sec-ring" id="sec-ring" cx="60" cy="60" r="52"/></svg>
+            <div class="sec-score-text"><div class="sec-score-value" id="sec-score-value">—</div><div class="sec-score-label">score</div></div>
+          </div>
+          <div class="sec-hero-body">
+            <div class="sec-level" id="sec-level">Not checked yet</div>
+            <div class="sec-counts" id="sec-counts"></div>
+            <div class="small muted" id="sec-checked">Run the check to see your security status.</div>
+          </div>
+          <div class="sec-hero-actions">
+            <label class="small probe-label" title="Re-scan devices with Identify first, so risky services on them (Telnet, open cameras…) are checked. Sends a few packets to each device."><input type="checkbox" id="sec-identify" checked /> Check devices too</label>
+            <button type="button" class="btn btn-primary" id="btn-sec-scan">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              Run security check
+            </button>
+          </div>
+        </div>
+
+        <div class="sec-toolbar">
+          <div class="sec-tabs" id="sec-tabs" role="tablist" aria-label="Security categories"></div>
+          <label class="small probe-label"><input type="checkbox" id="sec-show-ok" /> Show passed checks</label>
+        </div>
+        <div class="sec-findings" id="sec-findings">
+          <div class="empty-state">No results yet.</div>
+        </div>
+
+        <div class="card mt-4">
+          <div class="card-header">
+            <span class="card-title">Security alerts</span>
+            <a href="#alerts" class="link small" id="sec-all-alerts">All alerts</a>
+          </div>
+          <div class="diag-result sec-alerts" id="sec-alerts"><div class="empty-state">No security alerts.</div></div>
+        </div>
+        <ul class="diag-evidence small muted mt-2" id="sec-limits"></ul>
+      </div>
+    </section>
+
+    <!-- ── SPEED TEST SECTION ─────────────────────────────────── -->
+    <section class="section hidden" id="section-speedtest">
+      <div class="section-header">
+        <h1>Speed Test</h1>
+        <p>Measure latency and jitter from this browser</p>
+        <p class="speed-note" id="speed-note"></p>
+      </div>
+      <div class="speedtest-wrapper">
+        <div class="speedtest-hero">
+          <div class="speedometer-container">
+            <canvas id="speed-gauge" width="300" height="300"></canvas>
+            <div class="speed-readout">
+              <div class="speed-value" id="speed-value">0</div>
+              <div class="speed-unit" id="speed-unit">Mbps</div>
+              <div class="speed-phase" id="speed-phase">Ready</div>
+            </div>
+          </div>
+          <button type="button" class="btn btn-hero" id="btn-speedtest">Start Test</button>
+        </div>
+        <div class="speed-results">
+          <div class="speed-result-card" id="result-ping">
+            <div class="result-icon ping-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            </div>
+            <div class="result-value" id="result-ping-value">—</div>
+            <div class="result-label">Latency</div>
+            <div class="result-unit">ms</div>
+          </div>
+          <div class="speed-result-card" id="result-download">
+            <div class="result-icon download-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            </div>
+            <div class="result-value" id="result-download-value">—</div>
+            <div class="result-label">Download</div>
+            <div class="result-unit">Mbps</div>
+          </div>
+          <div class="speed-result-card" id="result-upload">
+            <div class="result-icon upload-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            </div>
+            <div class="result-value" id="result-upload-value">—</div>
+            <div class="result-label">Upload</div>
+            <div class="result-unit">Mbps</div>
+          </div>
+          <div class="speed-result-card" id="result-jitter">
+            <div class="result-icon jitter-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22,12 18,12 15,21 9,3 6,12 2,12"/></svg>
+            </div>
+            <div class="result-value" id="result-jitter-value">—</div>
+            <div class="result-label">Jitter</div>
+            <div class="result-unit">ms</div>
+          </div>
+        </div>
+        <div class="card mt-4">
+          <div class="card-header"><span class="card-title">Speed Test History</span></div>
+          <canvas id="speed-history-chart" height="180"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── HISTORY SECTION ────────────────────────────────────── -->
+    <section class="section hidden" id="section-history">
+      <div class="section-header">
+        <h1>Signal History</h1>
+        <p id="history-subtitle">Signal measurements recorded by this browser tab (stored locally in this browser)</p>
+      </div>
+      <div class="card mb-4" id="history-stats-card" hidden>
+        <div class="card-header">
+          <span class="card-title">Last Hour</span>
+          <span class="small muted" id="history-stats-note"></span>
+        </div>
+        <div class="stats-grid" id="history-stats"></div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Signal Log</span>
+          <div class="card-actions">
+            <button type="button" class="btn btn-outline" id="btn-export-csv">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Export CSV
+            </button>
+            <button type="button" class="btn btn-outline" id="btn-export-json">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+              Export JSON
+            </button>
+            <button type="button" class="btn btn-danger" id="btn-clear-history">Clear</button>
+          </div>
+        </div>
+        <canvas id="history-chart" height="200"></canvas>
+        <div class="table-wrapper mt-4">
+          <table class="data-table" id="history-table">
+            <thead>
+              <tr><th scope="col">Timestamp</th><th scope="col">SSID</th><th scope="col">Signal (dBm)</th><th scope="col">Quality %</th><th scope="col">Channel</th><th scope="col">Band</th><th scope="col">Data</th></tr>
+            </thead>
+            <tbody id="history-tbody">
+              <tr><td colspan="7" class="empty-state">No measurements recorded yet</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="charts-row mt-4">
+        <div class="card flex-1" id="events-card" hidden>
+          <div class="card-header"><span class="card-title">Events: Roaming &amp; Disconnects</span></div>
+          <div class="diag-result" id="events-list"></div>
+        </div>
+        <div class="card flex-1" id="survey-card">
+          <div class="card-header"><span class="card-title">Signal Survey</span></div>
+          <form class="ask-row" id="survey-form">
+            <label class="visually-hidden" for="survey-label">Location name</label>
+            <input class="input-sm ask-input" type="text" id="survey-label" maxlength="64" placeholder="Location, e.g. Kitchen" />
+            <button class="btn btn-outline btn-sm" type="submit" id="btn-survey">Record here</button>
+          </form>
+          <div class="small muted" id="survey-note">Walk to a spot, name it and record. Repeat in each room to find weak spots.</div>
+          <div class="diag-result" id="survey-result"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── ALERTS SECTION ─────────────────────────────────────── -->
+    <section class="section hidden" id="section-alerts">
+      <div class="section-header">
+        <h1>Alerts &amp; Rules</h1>
+        <p>Configure notifications for network events and anomalies</p>
+      </div>
+      <div class="alerts-layout">
+        <div class="card">
+          <div class="card-header"><span class="card-title">Alert Rules</span></div>
+          <div class="diag-result" id="live-rules" hidden></div>
+          <div class="alert-rules" id="browser-rules">
+            <div class="alert-rule">
+              <div class="alert-rule-info">
+                <div class="alert-rule-name">Weak Signal</div>
+                <div class="alert-rule-desc">Notify when signal drops below threshold</div>
+              </div>
+              <div class="alert-rule-controls">
+                <input type="number" class="input-sm" id="threshold-signal" aria-label="Weak signal threshold in dBm" value="-75" min="-100" max="-30" />
+                <span class="unit-label">dBm</span>
+                <label class="toggle"><input type="checkbox" id="rule-weak-signal" checked /><span class="toggle-slider"></span></label>
+              </div>
+            </div>
+            <div class="alert-rule">
+              <div class="alert-rule-info">
+                <div class="alert-rule-name">New Device</div>
+                <div class="alert-rule-desc">Notify when an unknown device appears (demo only for now)</div>
+              </div>
+              <div class="alert-rule-controls">
+                <label class="toggle"><input type="checkbox" id="rule-new-device" checked /><span class="toggle-slider"></span></label>
+              </div>
+            </div>
+            <div class="alert-rule">
+              <div class="alert-rule-info">
+                <div class="alert-rule-name">Channel Congestion</div>
+                <div class="alert-rule-desc">After a scan, notify when &gt;5 other networks share your channel</div>
+              </div>
+              <div class="alert-rule-controls">
+                <label class="toggle"><input type="checkbox" id="rule-congestion" /><span class="toggle-slider"></span></label>
+              </div>
+            </div>
+            <div class="alert-rule">
+              <div class="alert-rule-info">
+                <div class="alert-rule-name">High Latency</div>
+                <div class="alert-rule-desc">Notify when latency exceeds threshold</div>
+              </div>
+              <div class="alert-rule-controls">
+                <input type="number" class="input-sm" id="threshold-latency" aria-label="Latency threshold in ms" value="100" min="1" max="9999" />
+                <span class="unit-label">ms</span>
+                <label class="toggle"><input type="checkbox" id="rule-latency" /><span class="toggle-slider"></span></label>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Recent Alerts</span>
+            <button type="button" class="btn btn-outline btn-sm" id="btn-clear-alerts">Clear All</button>
+          </div>
+          <div class="alerts-list" id="alerts-list">
+            <div class="empty-state">No alerts triggered yet</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Toast notifications -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <!-- Scripts -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/scanner.js"></script>
+  <script src="js/devices.js"></script>
+  <script src="js/speedtest.js"></script>
+  <script src="js/logger.js"></script>
+  <script src="js/live.js"></script>
+  <script src="js/traffic.js"></script>
+  <script src="js/security.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
