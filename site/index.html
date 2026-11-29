@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Internet Monitor: free open-source network monitor, Wi-Fi analyzer &amp; home network security scanner</title>
+  <meta name="description" content="Free, open-source network monitor for Windows, Linux and macOS. See which apps use your internet, analyze Wi-Fi signal and channels, discover every device on your network, find open ports, UPnP port forwards and risky services, and fix connection problems. Local-first, no account." />
+  <meta name="keywords" content="network monitor, internet monitor, bandwidth monitor, per app data usage, wifi analyzer, wifi signal strength, network scanner, LAN scanner, device discovery, who is on my wifi, home network security scanner, open port checker, UPnP, ARP spoofing detection, DNS hijack, network diagnostics, open source, python" />
+  <meta name="author" content="Qaiser Mehmood" />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://qmmughal.github.io/internet-monitor/" />
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
+  <meta name="theme-color" content="#0a0e1a" />
+
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Internet Monitor" />
+  <meta property="og:title" content="Internet Monitor: open-source network monitor &amp; home network security scanner" />
+  <meta property="og:description" content="Per-app bandwidth, Wi-Fi analyzer, device discovery, open ports &amp; UPnP exposure, diagnostics. Free, local-first, Windows / Linux / macOS." />
+  <meta property="og:url" content="https://qmmughal.github.io/internet-monitor/" />
+  <meta property="og:image" content="https://qmmughal.github.io/internet-monitor/images/social-preview.png" />
+  <meta property="og:image:width" content="1280" />
+  <meta property="og:image:height" content="640" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Internet Monitor: open-source network monitor &amp; security scanner" />
+  <meta name="twitter:description" content="Which app uses your internet, who is on your Wi-Fi, what is exposed to the internet, and how to fix it." />
+  <meta name="twitter:image" content="https://qmmughal.github.io/internet-monitor/images/social-preview.png" />
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Internet Monitor",
+    "applicationCategory": "NetworkingApplication",
+    "applicationSubCategory": "Network monitoring and security",
+    "operatingSystem": "Windows 10, Windows 11, Linux, macOS",
+    "description": "Free, open-source, local-first network monitor: per-app bandwidth usage, Wi-Fi analyzer, device discovery with device types, home network security check (open ports, UPnP port forwards, ARP spoofing, evil twin, DNS hijacking) with fixes, and connectivity diagnostics.",
+    "url": "https://qmmughal.github.io/internet-monitor/",
+    "downloadUrl": "https://github.com/qmmughal/internet-monitor",
+    "softwareVersion": "1.3.0",
+    "license": "https://opensource.org/licenses/MIT",
+    "isAccessibleForFree": true,
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "author": { "@type": "Person", "name": "Qaiser Mehmood", "url": "https://github.com/qmmughal" },
+    "codeRepository": "https://github.com/qmmughal/internet-monitor",
+    "programmingLanguage": ["Python", "JavaScript"],
+    "image": "https://qmmughal.github.io/internet-monitor/images/dashboard.png",
+    "featureList": [
+      "Live download and upload speed for any connection",
+      "Data usage per app",
+      "Wi-Fi analyzer: signal strength, channels, Wi-Fi 6/6E/7",
+      "Device discovery with device type, vendor and services",
+      "Security Center: open ports, UPnP port forwards, ARP spoofing, evil twin, DNS hijacking, firewall",
+      "Step-by-step fixes",
+      "Connectivity diagnostics and speed test",
+      "Prometheus metrics, MQTT and Home Assistant"
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      { "@type": "Question", "name": "How do I see which app is using my internet on Windows?",
+        "acceptedAnswer": { "@type": "Answer", "text": "Install Internet Monitor and run 'internet-monitor apps --window 1h', or open Apps & Traffic in its dashboard. It shows data downloaded and uploaded per app without admin rights." } },
+      { "@type": "Question", "name": "How can I see all devices connected to my Wi-Fi?",
+        "acceptedAnswer": { "@type": "Answer", "text": "Open Devices in Internet Monitor and click Discover with Identify ticked, or run 'internet-monitor devices --identify'. Each device shows its type, name, vendor and open services." } },
+      { "@type": "Question", "name": "How do I check if my router has open ports or UPnP enabled?",
+        "acceptedAnswer": { "@type": "Answer", "text": "Run 'internet-monitor security' or open the Security page. It asks the router for every UPnP port forward, shows which are reachable from the internet, and can remove one with a click." } },
+      { "@type": "Question", "name": "Can I detect if someone is attacking my home network?",
+        "acceptedAnswer": { "@type": "Answer", "text": "Internet Monitor looks for common signs: ARP spoofing (router MAC changes), open evil-twin Wi-Fi look-alikes, DNS hijacking and unknown new devices, each with steps to check and fix it." } },
+      { "@type": "Question", "name": "Is Internet Monitor free?",
+        "acceptedAnswer": { "@type": "Answer", "text": "Yes. It is open source under the MIT license, runs locally, and needs no account." } }
+    ]
+  }
+  </script>
+  <style>
+    :root { --bg:#0a0e1a; --card:#111827; --line:rgba(255,255,255,.08); --text:#f1f5f9; --muted:#94a3b8; --accent:#38bdf8; --accent2:#818cf8; --ok:#34d399; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: Inter, 'Segoe UI', system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
+    a { color: var(--accent); }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+    nav { display:flex; align-items:center; gap:18px; padding:18px 0; }
+    nav .brand { display:flex; align-items:center; gap:10px; font-weight:700; font-size:18px; color:var(--text); text-decoration:none; margin-right:auto; }
+    nav .brand img { width:30px; height:30px; }
+    nav a.link { color: var(--muted); text-decoration:none; font-size:15px; }
+    nav a.link:hover { color: var(--text); }
+    header.hero { padding: 56px 0 40px; text-align:center; }
+    h1 { font-size: clamp(32px, 5vw, 54px); line-height:1.1; letter-spacing:-1px; margin:0 0 18px; }
+    h1 span { color: var(--accent); }
+    .lead { font-size: 19px; color: var(--muted); max-width: 760px; margin: 0 auto 30px; }
+    .cta { display:flex; gap:12px; justify-content:center; flex-wrap:wrap; }
+    .btn { display:inline-block; padding:12px 22px; border-radius:10px; font-weight:600; text-decoration:none; font-size:16px; }
+    .btn-primary { background: var(--accent); color:#04121c; }
+    .btn-ghost { border:1px solid var(--line); color: var(--text); }
+    .shot { margin: 40px auto 0; border-radius: 14px; border:1px solid var(--line); box-shadow: 0 20px 60px rgba(0,0,0,.5); max-width:100%; height:auto; display:block; }
+    section { padding: 56px 0; border-top: 1px solid var(--line); }
+    h2 { font-size: 30px; margin: 0 0 10px; letter-spacing:-.5px; }
+    .sub { color: var(--muted); margin: 0 0 30px; }
+    .grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; }
+    .card { background: var(--card); border:1px solid var(--line); border-radius: 14px; padding: 22px; }
+    .card h3 { margin: 0 0 8px; font-size: 18px; }
+    .card p, .card li { color: var(--muted); font-size: 15px; margin: 0; }
+    .card ul { margin: 0; padding-left: 18px; }
+    .pair { display:grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .pair img { width:100%; height:auto; border-radius: 12px; border:1px solid var(--line); }
+    .pair figcaption { color: var(--muted); font-size: 14px; margin-top: 6px; }
+    pre { background:#05080f; border:1px solid var(--line); border-radius: 12px; padding: 18px; overflow:auto; font-size: 14px; color:#cbd5e1; }
+    details { background: var(--card); border:1px solid var(--line); border-radius: 12px; padding: 14px 18px; margin-bottom: 10px; }
+    summary { cursor: pointer; font-weight: 600; }
+    details p { color: var(--muted); margin: 10px 0 0; }
+    footer { padding: 36px 0 50px; color: var(--muted); font-size: 14px; border-top:1px solid var(--line); text-align:center; }
+    @media (max-width: 760px) { .pair { grid-template-columns: 1fr; } nav a.link.hide-sm { display:none; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <nav>
+      <a class="brand" href="./"><img src="assets/logo.svg" alt="Internet Monitor logo" />Internet Monitor</a>
+      <a class="link hide-sm" href="#features">Features</a>
+      <a class="link hide-sm" href="#security">Security</a>
+      <a class="link hide-sm" href="#install">Install</a>
+      <a class="link hide-sm" href="#faq">FAQ</a>
+      <a class="link" href="https://github.com/qmmughal/internet-monitor">GitHub</a>
+    </nav>
+
+    <header class="hero">
+      <h1>The open-source <span>network monitor</span><br/>and home network security scanner</h1>
+      <p class="lead">See which apps use your internet, analyze your Wi-Fi, discover every device on your network,
+        find open ports and UPnP port forwards, and fix connection problems. Free for Windows, Linux and macOS.
+        Runs locally, with no account and no telemetry.</p>
+      <div class="cta">
+        <a class="btn btn-primary" href="https://github.com/qmmughal/internet-monitor">Get it on GitHub</a>
+        <a class="btn btn-ghost" href="demo/">Try the live demo</a>
+      </div>
+      <img class="shot" src="images/liveview.png" width="1600" height="900" alt="Internet Monitor live view dashboard showing Wi-Fi signal, network activity and connection info on one screen" />
+    </header>
+  </div>
+
+  <section id="features"><div class="wrap">
+    <h2>Everything about your network, in one tool</h2>
+    <p class="sub">A bandwidth monitor, a Wi-Fi analyzer, a LAN scanner and a security check that share one dashboard and one command line.</p>
+    <div class="grid">
+      <div class="card"><h3>📶 Bandwidth &amp; apps</h3><ul><li>Live download/upload on any connection</li><li>Data usage per app, from right now to 7 days</li><li>Which app talks to which server</li><li>Speed test (Cloudflare)</li></ul></div>
+      <div class="card"><h3>📡 Wi-Fi analyzer</h3><ul><li>Signal in dBm, band, channel, link rate</li><li>Wi-Fi 4/5/6/6E/7 and channel width</li><li>Channel congestion and recommendation</li><li>Room-by-room signal survey</li></ul></div>
+      <div class="card"><h3>🖥️ Device discovery</h3><ul><li>Every device on your LAN</li><li>Type: phone, TV, printer, camera, NAS, IoT…</li><li>Names, vendors and open services</li><li>New-device alerts</li></ul></div>
+      <div class="card"><h3>🩺 Diagnostics</h3><ul><li>Link → router → DNS → HTTPS → latency</li><li>Evidence, likely cause and next step</li><li>History, baselines and anomaly alerts</li><li>Plain-language explanations</li></ul></div>
+    </div>
+  </div></section>
+
+  <section id="security"><div class="wrap">
+    <h2>Security Center: what is exposed, and how to fix it</h2>
+    <p class="sub">Signs of attacks, internet exposure and risky services, each with evidence and step-by-step fixes.</p>
+    <div class="pair">
+      <figure><img src="images/security.png" width="1440" height="1150" loading="lazy" alt="Security Center listing Telnet on the router, a UPnP port forward reachable from the internet and an evil-twin Wi-Fi, with fixes" /><figcaption>Security score, findings and fixes (sample data)</figcaption></figure>
+      <div class="grid" style="grid-template-columns:1fr">
+        <div class="card"><h3>Attack signs</h3><p>ARP spoofing (router MAC changes), open evil-twin Wi-Fi look-alikes, DNS hijacking and unknown new devices.</p></div>
+        <div class="card"><h3>Internet exposure</h3><p>Detects UPnP and lists every router port forward that is reachable from the internet. Remove one with a click. Shows public IP, double NAT or CGNAT.</p></div>
+        <div class="card"><h3>Risky services</h3><p>Telnet, FTP, Remote Desktop, VNC, camera streams, MQTT, unencrypted router admin pages and exposed databases, plus the firewall state and DNS servers.</p></div>
+      </div>
+    </div>
+  </div></section>
+
+  <section><div class="wrap">
+    <h2>See who is on your network</h2>
+    <p class="sub">Identify uses mDNS, NetBIOS, DNS and common service ports to tell your phone from your TV, printer or camera, and explains every guess.</p>
+    <img class="shot" style="margin-top:0" src="images/devices.png" width="1440" height="1150" loading="lazy" alt="Device discovery cards with device type, vendor, services and rename, set type, open and forget actions" />
+  </div></section>
+
+  <section id="install"><div class="wrap">
+    <h2>Install in a minute</h2>
+    <p class="sub">Python 3.9+. No admin rights. On Windows you can then double-click <code>start.bat</code>.</p>
+<pre>git clone https://github.com/qmmughal/internet-monitor.git
+cd internet-monitor
+python -m venv .venv
+.venv\Scripts\activate            # Linux/macOS: source .venv/bin/activate
+pip install ".[rich]"
+internet-monitor serve            # open http://127.0.0.1:8765
+
+internet-monitor apps --window 1h     # which apps used the most data
+internet-monitor devices --identify   # who is on my network
+internet-monitor security --identify  # what is exposed, and how to fix it</pre>
+  </div></section>
+
+  <section id="faq"><div class="wrap">
+    <h2>FAQ</h2>
+    <details open><summary>How do I see which app is using my internet on Windows?</summary><p>Run <code>internet-monitor apps --window 1h</code>, or open Apps &amp; Traffic in the dashboard. It shows data downloaded and uploaded per app, without admin rights.</p></details>
+    <details><summary>How can I see all devices connected to my Wi-Fi?</summary><p>Open Devices and click Discover with Identify ticked, or run <code>internet-monitor devices --identify</code>. Each device shows its type, name, vendor and open services.</p></details>
+    <details><summary>How do I check if my router has open ports or UPnP enabled?</summary><p>Open the Security page or run <code>internet-monitor security</code>. It lists every UPnP port forward, shows which are reachable from the internet, and can remove one with a click.</p></details>
+    <details><summary>Can it detect if someone is attacking my network?</summary><p>It looks for common signs (ARP spoofing, evil-twin Wi-Fi, DNS hijacking, unknown new devices) and gives steps to check and fix each. These are signs, not proof.</p></details>
+    <details><summary>Does it send my data anywhere?</summary><p>No. It runs locally. Diagnostics contact a few public test endpoints, and the speed test uses Cloudflare. AI explanations are optional and off by default.</p></details>
+    <details><summary>Is it free?</summary><p>Yes. It is MIT-licensed open source, free for personal and commercial use.</p></details>
+  </div></section>
+
+  <footer><div class="wrap">
+    Internet Monitor · MIT license · <a href="https://github.com/qmmughal/internet-monitor">github.com/qmmughal/internet-monitor</a> ·
+    <a href="https://github.com/qmmughal/internet-monitor/blob/main/docs/USAGE.md">Usage guide</a> ·
+    <a href="demo/">Live demo (simulated data)</a>
+  </div></footer>
+</body>
+</html>

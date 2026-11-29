@@ -5,12 +5,14 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "internet-monitor"
 version = "1.3.0.dev0"
-description = "Local-first internet monitoring: any connection type, per-app usage, Wi-Fi details, diagnostics (CLI, dashboard, local API, optional AI and integrations)"
+description = "Open-source network monitor, Wi-Fi analyzer, device discovery and home network security scanner: per-app bandwidth, open ports and UPnP exposure, diagnostics (CLI + dashboard)"
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.9"
 authors = [{ name = "Internet Monitor Contributors" }]
-keywords = ["wifi", "network", "diagnostics", "monitoring", "netsh", "nmcli"]
+keywords = ["network-monitor", "internet-monitor", "bandwidth-monitor", "wifi", "wifi-analyzer", "network-scanner",
+            "device-discovery", "network-security", "security-audit", "upnp", "port-scanner", "arp-spoofing",
+            "network-diagnostics", "speed-test", "home-network", "prometheus", "home-assistant", "netsh", "nmcli"]
 classifiers = [
   "License :: OSI Approved :: MIT License",
   "Operating System :: Microsoft :: Windows",
@@ -18,6 +20,11 @@ classifiers = [
   "Operating System :: MacOS",
   "Programming Language :: Python :: 3",
   "Topic :: System :: Networking :: Monitoring",
+  "Topic :: Security",
+  "Environment :: Console",
+  "Environment :: Web Environment",
+  "Intended Audience :: End Users/Desktop",
+  "Intended Audience :: System Administrators",
 ]
 # psutil: interface counters and per-app connections. Everything else uses the standard library;
 # features that need psutil report themselves unavailable if it is missing.
@@ -35,7 +42,9 @@ internet-monitor = "internet_monitor.cli:main"
 wifi-monitor = "internet_monitor.cli:main"   # former name, kept as an alias
 
 [project.urls]
-Homepage = "https://github.com/qmmughal/internet-monitor"
+Homepage = "https://qmmughal.github.io/internet-monitor/"
+Repository = "https://github.com/qmmughal/internet-monitor"
+Documentation = "https://github.com/qmmughal/internet-monitor/blob/main/docs/USAGE.md"
 Issues = "https://github.com/qmmughal/internet-monitor/issues"
 
 [tool.setuptools]

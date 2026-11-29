@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+message: "If you use Internet Monitor, please cite it as below."
+title: "Internet Monitor: open-source network monitor, Wi-Fi analyzer and home network security scanner"
+type: software
+authors:
+  - name: "Qaiser Mehmood"
+    alias: qmmughal
+repository-code: "https://github.com/qmmughal/internet-monitor"
+url: "https://qmmughal.github.io/internet-monitor/"
+license: MIT
+version: "1.3.0-dev"
+abstract: >-
+  Local-first network monitoring for Windows, Linux and macOS: per-app bandwidth usage,
+  Wi-Fi analysis, LAN device discovery with device-type identification, a home-network
+  security check (UPnP port forwards, open ports, ARP spoofing, evil twin, DNS hijacking)
+  with fixes, and evidence-based connectivity diagnostics.
+keywords:
+  - network monitor
+  - bandwidth monitor
+  - wifi analyzer
+  - device discovery
+  - network security
+  - security audit
+  - network diagnostics
