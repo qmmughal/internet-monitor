@@ -37,7 +37,16 @@ from .history import History
 from .models import SIMULATED, ProviderResult, utc_now
 from .providers import get_provider
 
-STATIC_ROOT = Path(__file__).resolve().parent.parent / "src"
+def _find_static_root() -> Path:
+    """Dashboard files: `src/` in a source checkout, `internet_monitor/web/` when installed."""
+    here = Path(__file__).resolve().parent
+    for candidate in (here.parent / "src", here / "web"):
+        if (candidate / "index.html").is_file():
+            return candidate
+    return here / "web"
+
+
+STATIC_ROOT = _find_static_root()
 API_HEADER = "X-Internet-Monitor"
 MAX_POST_BODY = 16 * 1024
 CSP = (
@@ -542,6 +551,9 @@ def serve(host: str = "127.0.0.1", port: int = 8765, demo: bool = False, allow_r
     shown = f"[{host}]" if ":" in host else host
     print(f"Internet Monitor {__version__} — dashboard and API on http://{shown}:{port}/")
     print("Mode: SIMULATED demo data" if demo else f"Mode: live ({app.provider.name})")
+    if not (STATIC_ROOT / "index.html").is_file():
+        print(f"Warning: dashboard files not found at {STATIC_ROOT}; only the API is available. "
+              "Reinstall with `pip install .` from the project folder.")
     if collector:
         print(f"History: sampling every {collector.interval_s:g} s, kept in memory only (lost on exit)")
     print("Press Ctrl+C to stop.")
