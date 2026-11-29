@@ -38,6 +38,11 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
         <span class="nav-label">Devices</span>
       </a>
+      <a href="#security" class="nav-item" id="nav-security" data-section="security" title="Security">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
+        <span class="nav-label">Security</span>
+        <span class="badge" id="security-badge" data-count="0">0</span>
+      </a>
       <a href="#speedtest" class="nav-item" id="nav-speedtest" data-section="speedtest" title="Speed Test">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
         <span class="nav-label">Speed Test</span>
@@ -363,14 +368,25 @@
         <div class="card-header">
           <span class="card-title">Connected Devices</span>
           <div class="card-actions">
-            <input class="input-sm" type="text" id="device-filter" placeholder="Filter by name or IP…" aria-label="Filter devices" />
-            <label class="small probe-label" id="probe-label" hidden><input type="checkbox" id="device-probe" /> Active probe</label>
+            <input class="input-sm" type="text" id="device-filter" placeholder="Filter by name, IP, vendor…" aria-label="Filter devices" />
+            <select class="select-sm" id="device-type-filter" aria-label="Filter by device type" hidden>
+              <option value="">All types</option>
+            </select>
+            <select class="select-sm" id="device-sort" aria-label="Sort devices" hidden>
+              <option value="ip">Sort: IP</option>
+              <option value="name">Sort: name</option>
+              <option value="type">Sort: type</option>
+              <option value="seen">Sort: first seen</option>
+            </select>
+            <label class="small probe-label" id="identify-label" hidden title="Look up each device's name and common services to tell what it is (sends a few packets to each device, up to ~25 s)"><input type="checkbox" id="device-identify" checked /> Identify</label>
+            <label class="small probe-label" id="probe-label" hidden title="Ping every address on your local network first so quiet devices show up"><input type="checkbox" id="device-probe" /> Active probe</label>
             <button type="button" class="btn btn-primary" id="btn-device-scan">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg>
               Discover
             </button>
           </div>
         </div>
+        <div class="device-summary" id="device-summary" hidden></div>
         <div class="devices-grid" id="devices-grid">
           <div class="empty-state">Click <strong>Discover</strong> to find devices on your network</div>
         </div>
@@ -379,6 +395,55 @@
       <div class="card mt-4" id="security-card" hidden>
         <div class="card-header"><span class="card-title">Security Observations</span></div>
         <div class="diag-result" id="security-result"></div>
+      </div>
+    </section>
+
+    <!-- ── SECURITY SECTION ───────────────────────────────────── -->
+    <section class="section hidden" id="section-security">
+      <div class="section-header">
+        <h1>Security Center</h1>
+        <p>Signs of attacks, what is exposed to the internet, risky services on your network, and how to fix them</p>
+      </div>
+      <div class="empty-state" id="sec-unavailable" hidden>
+        The security check uses real measurements. Start <code>internet-monitor serve</code> (without <code>--demo</code>)
+        and open <code>http://127.0.0.1:8765</code>.
+      </div>
+      <div id="sec-content">
+        <div class="card sec-hero">
+          <div class="sec-score" id="sec-score" aria-live="polite">
+            <svg viewBox="0 0 120 120" aria-hidden="true"><circle class="sec-ring-track" cx="60" cy="60" r="52"/><circle class="sec-ring" id="sec-ring" cx="60" cy="60" r="52"/></svg>
+            <div class="sec-score-text"><div class="sec-score-value" id="sec-score-value">—</div><div class="sec-score-label">score</div></div>
+          </div>
+          <div class="sec-hero-body">
+            <div class="sec-level" id="sec-level">Not checked yet</div>
+            <div class="sec-counts" id="sec-counts"></div>
+            <div class="small muted" id="sec-checked">Run the check to see your security status.</div>
+          </div>
+          <div class="sec-hero-actions">
+            <label class="small probe-label" title="Re-scan devices with Identify first, so risky services on them (Telnet, open cameras…) are checked. Sends a few packets to each device."><input type="checkbox" id="sec-identify" checked /> Check devices too</label>
+            <button type="button" class="btn btn-primary" id="btn-sec-scan">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              Run security check
+            </button>
+          </div>
+        </div>
+
+        <div class="sec-toolbar">
+          <div class="sec-tabs" id="sec-tabs" role="tablist" aria-label="Security categories"></div>
+          <label class="small probe-label"><input type="checkbox" id="sec-show-ok" /> Show passed checks</label>
+        </div>
+        <div class="sec-findings" id="sec-findings">
+          <div class="empty-state">No results yet.</div>
+        </div>
+
+        <div class="card mt-4">
+          <div class="card-header">
+            <span class="card-title">Security alerts</span>
+            <a href="#alerts" class="link small" id="sec-all-alerts">All alerts</a>
+          </div>
+          <div class="diag-result sec-alerts" id="sec-alerts"><div class="empty-state">No security alerts.</div></div>
+        </div>
+        <ul class="diag-evidence small muted mt-2" id="sec-limits"></ul>
       </div>
     </section>
 
@@ -580,6 +645,7 @@
   <script src="js/logger.js"></script>
   <script src="js/live.js"></script>
   <script src="js/traffic.js"></script>
+  <script src="js/security.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

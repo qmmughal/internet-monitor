@@ -20,13 +20,14 @@ from __future__ import annotations
 import ipaddress
 import platform
 import re
+import socket
 import time
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Dict, List, Optional
 
-from . import config, netinfo, probes
+from . import config, identify, netinfo, probes
 from .models import LIVE, UNAVAILABLE, ProviderResult
 from .runner import run
 
@@ -55,6 +56,18 @@ class Device:
     first_seen: Optional[str] = None
     last_seen: Optional[str] = None
     new: bool = False
+    is_self: bool = False
+    hostname: Optional[str] = None
+    hostname_source: Optional[str] = None   # mDNS / NetBIOS / DNS / this computer / remembered
+    netbios_name: Optional[str] = None
+    services: List[dict] = field(default_factory=list)
+    http_title: Optional[str] = None
+    identified_at: Optional[str] = None
+    type: str = "unknown"
+    type_label: str = "Unknown"
+    type_confidence: str = "low"
+    type_source: str = "auto"               # auto (guessed) or user (set by you)
+    type_reasons: List[str] = field(default_factory=list)
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -176,7 +189,9 @@ class OuiDatabase:
     def lookup(self, mac: str) -> Optional[str]:
         if is_randomized(mac):
             return None
-        return self._load().get(mac.replace(":", "")[:6].upper())
+        key = mac.replace(":", "")[:6].upper()
+        # Built-in entries first: they mark virtual adapters, which the IEEE list names only by maker.
+        return identify.BUILTIN_OUI.get(key) or self._load().get(key)
 
     @property
     def available(self) -> bool:
@@ -265,9 +280,37 @@ class KnownDevices:
             rec["last_seen"] = now
             rec["last_ip"] = d.ip
             d.name, d.first_seen, d.last_seen = rec.get("name"), rec["first_seen"], now
+            # Remember what identification found, so later passive scans still show it.
+            if d.hostname:
+                rec["hostname"], rec["hostname_source"] = d.hostname, d.hostname_source
+            elif rec.get("hostname"):
+                d.hostname, d.hostname_source = rec["hostname"], "remembered"
+            if d.identified_at:
+                rec["services"], rec["http_title"], rec["identified_at"] = d.services, d.http_title, d.identified_at
+                rec["netbios_name"] = d.netbios_name
+            elif rec.get("identified_at"):
+                d.services, d.http_title = rec.get("services") or [], rec.get("http_title")
+                d.netbios_name, d.identified_at = rec.get("netbios_name"), rec["identified_at"]
+            if rec.get("type") in identify.DEVICE_TYPES:
+                d.type, d.type_source = rec["type"], "user"
         if persist:
             config.write_json(self.filename, self.data)
         return new
+
+    def set_type(self, mac: str, kind: Optional[str]) -> bool:
+        """Set (or with None, clear) your own device type; it overrides the automatic guess."""
+        mac = normalize_mac(mac) or ""
+        if not mac:
+            raise ValueError("invalid MAC address")
+        if kind is not None and kind not in identify.DEVICE_TYPES:
+            raise ValueError(f"unknown device type; use one of: {', '.join(identify.DEVICE_TYPES)}")
+        rec = self.data.setdefault(mac, {"first_seen": None})
+        if kind is None:
+            rec.pop("type", None)
+        else:
+            rec["type"] = kind
+        config.write_json(self.filename, self.data)
+        return True
 
     def set_name(self, mac: str, name: Optional[str]) -> bool:
         mac = normalize_mac(mac) or ""
@@ -288,10 +331,46 @@ class KnownDevices:
         return True
 
 
+def self_device(local_ip: Optional[str]) -> Optional[Device]:
+    """This computer, which never appears in its own neighbour table."""
+    if not local_ip:
+        return None
+    try:
+        import psutil
+    except ImportError:
+        return None
+    try:
+        addrs = psutil.net_if_addrs()
+    except Exception:
+        return None
+    link = getattr(psutil, "AF_LINK", -1)
+    for iface, entries in addrs.items():
+        if any(e.family == socket.AF_INET and e.address == local_ip for e in entries):
+            mac = next((normalize_mac(e.address) for e in entries if e.family == link and normalize_mac(e.address)), None)
+            if mac:
+                return Device(ip=local_ip, mac=mac, interface=iface, is_self=True,
+                              hostname=identify._clean_name(socket.gethostname()), hostname_source="this computer")
+    return None
+
+
+def annotate_types(devices: List[Device]) -> None:
+    """Guess each device's type unless you set it yourself; keep the reasons either way."""
+    for d in devices:
+        kind, confidence, reasons = identify.classify(d.to_dict())
+        if d.type_source == "user":
+            d.type_confidence, d.type_reasons = "high", ["set by you"]
+        else:
+            d.type, d.type_confidence, d.type_reasons = kind, confidence, reasons
+        d.type_label = identify.DEVICE_TYPES.get(d.type, "Unknown")
+
+
 def discover(probe: bool = False, persist: bool = True, runner=run, oui: Optional[OuiDatabase] = None,
              route=None, sweep_fn=active_sweep, known: Optional[KnownDevices] = None,
-             system: Optional[str] = None) -> dict:
-    """Read the neighbour table (optionally after an active sweep) and annotate devices."""
+             system: Optional[str] = None, identify_devices: bool = False, identify_fn=None,
+             self_fn=self_device) -> dict:
+    """Read the neighbour table (optionally after an active sweep), identify and classify devices."""
+    from .models import utc_now
+
     r = (route or netinfo.default_route)()
     rd = r.data or {}
     sweep = sweep_fn(rd.get("local_ip")) if probe else None
@@ -300,26 +379,88 @@ def discover(probe: bool = False, persist: bool = True, runner=run, oui: Optiona
         return {"result": table.to_dict(), "sweep": sweep}
     oui = oui or OuiDatabase()
     devices: List[Device] = table.data
+    me = self_fn(rd.get("local_ip")) if self_fn else None
+    if me and not any(d.mac == me.mac for d in devices):
+        devices.append(me)
     for d in devices:
         d.randomized_mac = is_randomized(d.mac)
         d.vendor = oui.lookup(d.mac)
         d.is_gateway = d.ip == rd.get("gateway")
+    ident = None
+    if identify_devices:
+        ident = (identify_fn or identify.identify_all)(devices)
+        stamp = utc_now()
+        for d in devices:
+            if identify.is_private(d.ip) and not d.is_self:
+                d.identified_at = stamp
     known = known or KnownDevices()
-    new = known.observe(devices, persist=persist)
+    new = [d for d in known.observe(devices, persist=persist) if not d.is_self]
+    for d in devices:
+        if d.is_self:
+            d.new = False
+    annotate_types(devices)
+    method = "active sweep + neighbour table" if probe else "passive neighbour table"
+    if identify_devices:
+        method += " + identification (names, services)"
+    elif not probe:
+        method += " (no packets sent)"
     return {
         "result": ProviderResult(mode=LIVE, source=table.source, data=devices).to_dict(),
         "new_devices": [d.mac for d in new],
         "sweep": sweep,
-        "method": "active sweep + neighbour table" if probe else "passive neighbour table (no packets sent)",
+        "identify": ident,
+        "method": method,
         "vendor_database": oui.source,
+        "device_types": identify.DEVICE_TYPES,
         "limitations": [
             "Only devices this computer has recently exchanged traffic with appear without an active sweep.",
             "Randomized (private) MAC addresses change between connections; their vendor is unknowable.",
             "Vendor names require an OUI database on this system"
-            + ("" if oui.available else " (none found; place IEEE oui.txt in the config directory)") + ".",
+            + ("" if oui.available else " (none found: use 'Download vendor list', or place IEEE oui.txt in the "
+               "config directory)") + ".",
+            "Device types are best-effort guesses from name, vendor and services; set the type yourself to fix one.",
             "A new device is not necessarily a threat; a missing device is not necessarily offline.",
         ],
     }
+
+
+OUI_SOURCES = [
+    "https://standards-oui.ieee.org/oui/oui.txt",
+    "https://www.wireshark.org/download/automated/data/manuf",
+]
+
+
+def update_vendor_database(sources: Optional[List[str]] = None, timeout: float = 60.0,
+                           max_bytes: int = 20 * 1024 * 1024, fetch=None) -> dict:
+    """Download the public MAC-vendor list to ``oui.txt`` in the config directory."""
+    import urllib.request
+
+    def default_fetch(url: str) -> bytes:
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (compatible; internet-monitor)"})
+        with urllib.request.urlopen(req, timeout=timeout) as resp:  # noqa: S310 (fixed https URLs)
+            data = resp.read(max_bytes + 1)
+        if len(data) > max_bytes:
+            raise ValueError("vendor list is unexpectedly large")
+        return data
+
+    errors = []
+    for url in sources or OUI_SOURCES:
+        try:
+            data = (fetch or default_fetch)(url)
+        except Exception as exc:  # network errors, HTTP errors, size limit
+            errors.append(f"{url}: {exc}")
+            continue
+        table: Dict[str, str] = {}
+        for line in data.decode("utf-8", "replace").splitlines():
+            OuiDatabase._parse_line(line, table)
+        if len(table) < 1000:
+            errors.append(f"{url}: only {len(table)} entries; not a vendor list")
+            continue
+        path = config.home() / "oui.txt"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+        return {"ok": True, "source": url, "entries": len(table), "path": str(path)}
+    return {"ok": False, "errors": errors}
 
 
 def gateway_history(devices: List[dict], persist: bool = True) -> dict:

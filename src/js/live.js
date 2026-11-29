@@ -47,7 +47,7 @@ const LiveFeatures = (() => {
     el('events-card').hidden = false;
     el('browser-rules').hidden = true;
     el('live-rules').hidden = false;
-    if (isLive()) el('probe-label').hidden = false;
+    if (isLive()) initDeviceControls();
     initAsk();
     initSurvey();
     refreshAlerts(true);
@@ -248,49 +248,233 @@ const LiveFeatures = (() => {
   }
 
   /* ── Devices ─────────────────────────────────────────────────── */
+  const DEVICE_TYPES = {
+    router: 'Router / gateway', network: 'Network equipment', computer: 'Computer', this_computer: 'This computer',
+    phone: 'Phone', tablet: 'Tablet', tv: 'TV / streaming', speaker: 'Smart speaker', printer: 'Printer',
+    camera: 'Camera', console: 'Game console', nas: 'NAS / server', iot: 'Smart home / IoT', vm: 'Virtual machine',
+    unknown: 'Unknown',
+  };
+  const svg = body => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+  const TYPE_ICONS = {
+    router: svg('<rect x="2" y="14" width="20" height="7" rx="2"/><path d="M6 17.5h.01M10 17.5h.01M8 14V9M16 14V9M5 6.5a10 10 0 0 1 14 0"/>'),
+    network: svg('<rect x="9" y="2" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="16" y="16" width="6" height="6" rx="1"/><path d="M12 8v4M5 16v-2h14v2"/>'),
+    computer: svg('<rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>'),
+    this_computer: svg('<rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4M8.5 10.5l2.5 2.5 4.5-4.5"/>'),
+    phone: svg('<rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/>'),
+    tablet: svg('<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M11 18h2"/>'),
+    tv: svg('<rect x="2" y="5" width="20" height="13" rx="2"/><path d="M8 22h8M9 2l3 3 3-3"/>'),
+    speaker: svg('<rect x="5" y="2" width="14" height="20" rx="3"/><circle cx="12" cy="14" r="3.5"/><path d="M12 6h.01"/>'),
+    printer: svg('<path d="M6 9V2h12v7"/><rect x="2" y="9" width="20" height="8" rx="2"/><rect x="6" y="14" width="12" height="8"/>'),
+    camera: svg('<path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/>'),
+    console: svg('<rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 11v3M5.5 12.5h3M15 12h.01M18 13h.01"/>'),
+    nas: svg('<rect x="3" y="3" width="18" height="8" rx="2"/><rect x="3" y="13" width="18" height="8" rx="2"/><path d="M7 7h.01M7 17h.01"/>'),
+    iot: svg('<path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/>'),
+    vm: svg('<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M7 8l3 3-3 3M13 14h4"/>'),
+    unknown: svg('<circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2.5-3 4.5M12 17.5h.01"/>'),
+  };
+  const WEB_PORTS = [80, 8080, 443, 8443, 5000, 5001, 8123, 32400];
+
+  function initDeviceControls() {
+    el('probe-label').hidden = false;
+    el('identify-label').hidden = false;
+    const ident = el('device-identify');
+    try { ident.checked = localStorage.getItem('wm_identify') !== '0'; } catch (_) { /* storage unavailable */ }
+    ident.addEventListener('change', () => {
+      try { localStorage.setItem('wm_identify', ident.checked ? '1' : '0'); } catch (_) { /* storage unavailable */ }
+    });
+    el('device-type-filter').addEventListener('change', () => renderDevices());
+    el('device-sort').addEventListener('change', () => renderDevices());
+    // Show the last scan the server already has, so the page is not empty after a reload.
+    api('api/v1/devices').then(result => { if (result?.result?.data) showDeviceResult(result); }).catch(() => {});
+  }
+
   async function scanDevices() {
     const probe = el('device-probe').checked;
+    const identify = el('device-identify').checked;
     if (probe && !confirm('Active probe pings every address on your local network once. Only continue on a network you own or are authorised to scan.')) {
       return null;
     }
-    const result = await post('api/v1/devices/scan', { probe }, 120000);
+    const result = await post('api/v1/devices/scan', { probe, identify }, 150000);
     if (result.result.mode === 'unavailable') throw new Error(result.result.error);
-    _devices = result.result.data;
-    renderDevices('');
-    el('device-notes').innerHTML = `<div>${escapeHTML(result.method)}${result.sweep ? ` · probed ${escapeHTML(result.sweep.probed ?? 0)} addresses` : ''}</div>`
-      + `<ul class="diag-evidence">${result.limitations.map(l => `<li>${escapeHTML(l)}</li>`).join('')}</ul>`;
+    showDeviceResult(result);
     renderSecurity();
     return result;
   }
 
-  function renderDevices(filter) {
+  function showDeviceResult(result) {
+    _devices = result.result.data;
+    el('device-type-filter').hidden = false;
+    el('device-sort').hidden = false;
+    renderDevices();
+    const id = result.identify;
+    const vendorsMissing = !result.vendor_database;
+    el('device-notes').innerHTML = `<div>${escapeHTML(result.method)}`
+      + `${result.sweep ? ` · probed ${escapeHTML(result.sweep.probed ?? 0)} addresses` : ''}`
+      + `${id ? ` · identified ${escapeHTML(id.devices)} devices in ${escapeHTML(id.duration_s)} s` : ''}</div>`
+      + (vendorsMissing ? `<div class="vendor-hint">Vendor names need the public MAC vendor list (about 5 MB, downloaded once from ieee.org).
+          <button type="button" class="btn btn-outline btn-sm" id="btn-vendor-update">Download vendor list</button></div>` : '')
+      + `<ul class="diag-evidence">${result.limitations.map(l => `<li>${escapeHTML(l)}</li>`).join('')}</ul>`;
+    const btn = el('btn-vendor-update');
+    if (btn) btn.addEventListener('click', updateVendors);
+  }
+
+  async function updateVendors() {
+    const btn = el('btn-vendor-update');
+    btn.disabled = true;
+    btn.textContent = 'Downloading…';
+    try {
+      const res = await post('api/v1/devices/vendors/update', {}, 120000);
+      if (!res.ok) throw new Error((res.errors || []).join('; ') || 'download failed');
+      Toast.success('Vendor list installed', `${res.entries.toLocaleString()} vendors. Scanning again…`);
+      await scanDevices();
+    } catch (err) {
+      Toast.error('Vendor list not downloaded', err.message);
+      btn.disabled = false;
+      btn.textContent = 'Download vendor list';
+    }
+  }
+
+  const ipKey = ip => (ip || '').split('.').map(n => n.padStart(3, '0')).join('.');
+  const LEGAL = /[,.]?\s+(inc|corp|corporation|co|ltd|llc|limited|gmbh|technolog(y|ies)|electronics?|communications?|international|systems)\b.*$/i;
+  function vendorShort(vendor) {
+    if (!vendor || /\(virtual\)/.test(vendor)) return null;
+    return vendor.replace(LEGAL, '').split(/\s+/).slice(0, 2).join(' ') || null;
+  }
+  function displayName(d) {
+    if (d.name || d.hostname) return d.name || d.hostname;
+    if (d.is_self) return 'This computer';
+    const kind = d.type && d.type !== 'unknown' ? (d.type_label || '').split(' / ')[0] : 'device';
+    const maker = vendorShort(d.vendor);
+    return maker ? `${maker} ${kind.toLowerCase().replace(/^tv\b/, 'TV')}` : (d.is_gateway ? 'Router / gateway' : `Unnamed ${kind.toLowerCase().replace(/^tv\b/, 'TV')}`);
+  }
+
+  function sortDevices(list) {
+    const by = el('device-sort').value;
+    const cmp = {
+      ip: (a, b) => ipKey(a.ip).localeCompare(ipKey(b.ip)),
+      name: (a, b) => displayName(a).localeCompare(displayName(b), undefined, { sensitivity: 'base' }),
+      type: (a, b) => (a.type_label || '').localeCompare(b.type_label || '') || ipKey(a.ip).localeCompare(ipKey(b.ip)),
+      seen: (a, b) => (b.first_seen || '').localeCompare(a.first_seen || ''),
+    }[by] || (() => 0);
+    return list.slice().sort(cmp);
+  }
+
+  function renderDeviceSummary() {
+    const box = el('device-summary');
+    const counts = {};
+    _devices.forEach(d => { counts[d.type || 'unknown'] = (counts[d.type || 'unknown'] || 0) + 1; });
+    const active = el('device-type-filter').value;
+    const select = el('device-type-filter');
+    select.innerHTML = '<option value="">All types</option>' + Object.keys(counts).sort()
+      .map(t => `<option value="${escapeHTML(t)}"${t === active ? ' selected' : ''}>${escapeHTML(DEVICE_TYPES[t] || t)} (${counts[t]})</option>`).join('');
+    box.hidden = !_devices.length;
+    box.innerHTML = `<button type="button" class="type-chip${active ? '' : ' active'}" data-type="">All <strong>${_devices.length}</strong></button>`
+      + Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([t, n]) => `
+        <button type="button" class="type-chip type-${escapeHTML(t)}${t === active ? ' active' : ''}" data-type="${escapeHTML(t)}">
+          ${TYPE_ICONS[t] || TYPE_ICONS.unknown}${escapeHTML(DEVICE_TYPES[t] || t)} <strong>${n}</strong></button>`).join('');
+    box.querySelectorAll('[data-type]').forEach(chip => chip.addEventListener('click', () => {
+      el('device-type-filter').value = chip.dataset.type;
+      renderDevices();
+    }));
+  }
+
+  function deviceCard(d) {
+    const type = d.type || 'unknown';
+    const name = displayName(d);
+    const services = (d.services || []).filter((s, i, all) => all.findIndex(x => x.name === s.name) === i);
+    const web = (d.services || []).find(s => WEB_PORTS.includes(s.port));
+    const webUrl = web ? `${[443, 8443, 5001].includes(web.port) ? 'https' : 'http'}://${d.ip}${[80, 443].includes(web.port) ? '' : `:${web.port}`}/` : null;
+    const confidence = d.type_source === 'user' ? 'set by you' : `${d.type_confidence || 'low'} confidence`;
+    const options = Object.entries(DEVICE_TYPES).filter(([k]) => k !== 'this_computer' || d.is_self)
+      .map(([k, label]) => `<option value="${k}"${d.type_source === 'user' && d.type === k ? ' selected' : ''}>${escapeHTML(label)}</option>`).join('');
+    return `
+      <div class="device-card type-${escapeHTML(type)}${d.is_self ? ' is-self' : ''}" data-device="${escapeHTML(d.mac)}">
+        <div class="device-head">
+          <div class="device-type-icon" title="${escapeHTML(d.type_label || 'Unknown')}">${TYPE_ICONS[type] || TYPE_ICONS.unknown}</div>
+          <div class="device-type">
+            <div class="device-type-label">${escapeHTML(d.type_label || 'Unknown')}</div>
+            <div class="device-confidence conf-${escapeHTML(d.type_source === 'user' ? 'user' : d.type_confidence || 'low')}">${escapeHTML(confidence)}</div>
+          </div>
+          ${d.new ? '<span class="sim-tag new-tag">New</span>' : ''}
+          ${d.is_gateway ? '<span class="sim-tag gw-tag">Gateway</span>' : ''}
+        </div>
+        <div class="device-name" title="${escapeHTML(name)}">${escapeHTML(name)}</div>
+        ${d.hostname && d.hostname !== name ? `<div class="device-host small muted">${escapeHTML(d.hostname)}${d.hostname_source ? ` · ${escapeHTML(d.hostname_source)}` : ''}</div>` : ''}
+        <dl class="device-facts">
+          <dt>IP</dt><dd class="mono">${webUrl ? `<a class="link" href="${escapeHTML(webUrl)}" target="_blank" rel="noopener noreferrer">${escapeHTML(d.ip)}</a>` : escapeHTML(d.ip)}</dd>
+          <dt>MAC</dt><dd class="mono">${escapeHTML(d.mac)}${d.randomized_mac ? ' <span class="muted">(private)</span>' : ''}</dd>
+          <dt>Vendor</dt><dd>${escapeHTML(d.vendor || (d.randomized_mac ? 'Hidden (private MAC)' : 'Unknown'))}</dd>
+          ${d.netbios_name && d.netbios_name !== d.hostname ? `<dt>NetBIOS</dt><dd>${escapeHTML(d.netbios_name)}</dd>` : ''}
+          ${d.http_title ? `<dt>Web page</dt><dd title="${escapeHTML(d.http_title)}">${escapeHTML(d.http_title)}</dd>` : ''}
+          ${d.interface ? `<dt>Via</dt><dd class="mono">${escapeHTML(d.interface)}</dd>` : ''}
+          <dt>First seen</dt><dd>${escapeHTML(d.first_seen ? formatDateTime(new Date(d.first_seen)) : '—')}</dd>
+          ${d.identified_at ? `<dt>Identified</dt><dd>${escapeHTML(formatDateTime(new Date(d.identified_at)))}</dd>` : ''}
+        </dl>
+        ${services.length
+          ? `<div class="service-chips">${services.map(s => `<span class="service-chip" title="TCP port ${escapeHTML(s.port)}">${escapeHTML(s.name)}</span>`).join('')}</div>`
+          : (d.identified_at ? '<div class="small muted">No common services answered</div>' : '')}
+        <details class="device-why">
+          <summary>Why “${escapeHTML(d.type_label || 'Unknown')}”?</summary>
+          <ul>${(d.type_reasons || []).map(r => `<li>${escapeHTML(r)}</li>`).join('')}</ul>
+        </details>
+        <div class="device-actions">
+          <button type="button" class="btn btn-outline btn-sm" data-act="rename">Rename</button>
+          <label class="visually-hidden" for="type-${escapeHTML(d.mac)}">Device type</label>
+          <select class="select-sm device-type-select" id="type-${escapeHTML(d.mac)}" data-act="type" title="Set the device type">
+            <option value="">Type: auto</option>${options}
+          </select>
+          ${webUrl ? `<a class="btn btn-outline btn-sm" href="${escapeHTML(webUrl)}" target="_blank" rel="noopener noreferrer" title="Open the device's web page">Open</a>` : ''}
+          ${d.is_self ? '' : '<button type="button" class="btn btn-outline btn-sm btn-forget" data-act="forget" title="Remove from the known-device list">Forget</button>'}
+        </div>
+      </div>`;
+  }
+
+  function renderDevices() {
     const grid = el('devices-grid');
-    const f = (filter || '').toLowerCase();
-    const list = _devices.filter(d => !f || [d.ip, d.mac, d.name, d.vendor].some(v => (v || '').toLowerCase().includes(f)));
+    const f = (el('device-filter').value || '').toLowerCase();
+    renderDeviceSummary();
+    const type = el('device-type-filter').value;
+    const list = sortDevices(_devices.filter(d => (!type || d.type === type) && (!f || [d.ip, d.mac, d.name, d.vendor,
+      d.hostname, d.type_label, d.http_title, ...(d.services || []).map(s => s.name)]
+      .some(v => (v || '').toLowerCase().includes(f)))));
     if (!list.length) {
       grid.innerHTML = `<div class="empty-state">${_devices.length ? 'No devices match your filter' : 'No devices in the neighbour table yet.'}</div>`;
       return;
     }
-    grid.innerHTML = list.map(d => `
-      <div class="device-card">
-        ${d.new ? '<span class="sim-tag new-tag">New</span>' : ''}
-        <div class="device-name">${escapeHTML(d.name || (d.is_gateway ? 'Router / gateway' : 'Unnamed device'))}</div>
-        <div class="device-ip">${escapeHTML(d.ip)}</div>
-        <div class="device-mac">${escapeHTML(d.mac)}${d.randomized_mac ? ' <span class="muted small">(private)</span>' : ''}</div>
-        <div class="device-vendor">${escapeHTML(d.vendor || 'Vendor unknown')}</div>
-        <div class="small muted">first seen ${escapeHTML(d.first_seen ? formatDateTime(new Date(d.first_seen)) : '—')}</div>
-        <button type="button" class="btn btn-outline btn-sm" data-mac="${escapeHTML(d.mac)}">Rename</button>
-      </div>`).join('');
-    grid.querySelectorAll('[data-mac]').forEach(btn => btn.addEventListener('click', async () => {
-      const mac = btn.dataset.mac;
-      const current = (_devices.find(d => d.mac === mac) || {}).name || '';
-      const name = prompt(`Name for ${mac}`, current);
-      if (name === null) return;
-      await post('api/v1/devices/name', { mac, name: name.trim() || null });
-      const d = _devices.find(x => x.mac === mac);
-      if (d) d.name = name.trim() || null;
-      renderDevices(el('device-filter').value);
-    }));
+    grid.innerHTML = list.map(deviceCard).join('');
+    grid.querySelectorAll('[data-device]').forEach(card => {
+      const mac = card.dataset.device;
+      const device = () => _devices.find(x => x.mac === mac);
+      card.querySelector('[data-act="rename"]').addEventListener('click', async () => {
+        const name = prompt(`Name for ${mac}`, device()?.name || device()?.hostname || '');
+        if (name === null) return;
+        try {
+          await post('api/v1/devices/name', { mac, name: name.trim() || null });
+          device().name = name.trim() || null;
+          renderDevices();
+        } catch (err) { Toast.error('Rename failed', err.message); }
+      });
+      card.querySelector('[data-act="type"]').addEventListener('change', async e => {
+        const kind = e.target.value || null;
+        try {
+          await post('api/v1/devices/type', { mac, type: kind });
+          const fresh = await api('api/v1/devices');
+          if (fresh?.result?.data) _devices = fresh.result.data;
+          renderDevices();
+          Toast.success('Device type saved', kind ? DEVICE_TYPES[kind] : 'Back to the automatic guess');
+        } catch (err) { Toast.error('Could not set the type', err.message); }
+      });
+      const forget = card.querySelector('[data-act="forget"]');
+      if (forget) forget.addEventListener('click', async () => {
+        if (!confirm(`Forget ${displayName(device())} (${mac})? Its name and type are removed; it shows up as new if seen again.`)) return;
+        try {
+          await post('api/v1/devices/forget', { mac });
+          _devices = _devices.filter(x => x.mac !== mac);
+          renderDevices();
+          Toast.info('Device forgotten', mac);
+        } catch (err) { Toast.error('Could not forget the device', err.message); }
+      });
+    });
   }
 
   async function renderSecurity() {

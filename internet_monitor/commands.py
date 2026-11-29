@@ -130,10 +130,30 @@ def cmd_devices(args) -> int:
         ok = known.forget(args.forget)
         out("[green]Forgotten[/green]" if ok else "[yellow]Not a known device[/yellow]")
         return EXIT_OK if ok else EXIT_USAGE
+    if args.type:
+        kind = None if args.type[1] == "auto" else args.type[1]
+        try:
+            known.set_type(args.type[0], kind)
+        except ValueError as exc:
+            out(f"[red]{safe(exc)}[/red]")
+            return EXIT_USAGE
+        out(f"[green]Type of {safe(args.type[0])} → {safe(args.type[1])}[/green]")
+        return EXIT_OK
+    if args.update_vendors:
+        res = devices.update_vendor_database()
+        if args.json:
+            emit_json(res)
+        elif res["ok"]:
+            out(f"[green]Vendor list saved: {res['entries']} vendors → {safe(res['path'])}[/green]")
+        else:
+            out("[red]Could not download the vendor list:[/red] " + safe("; ".join(res["errors"])))
+        return EXIT_OK if res["ok"] else EXIT_UNAVAILABLE
     if args.probe and not args.json:
         out("[yellow]Active probe: pinging every address of the local private /24 once (bounded). "
             "Only do this on networks you are authorised to scan.[/yellow]")
-    result = devices.discover(probe=args.probe, known=known)
+    if args.identify and not args.json:
+        out("[dim]Identifying devices: name lookups and a check of common service ports (up to ~25 s)…[/dim]")
+    result = devices.discover(probe=args.probe, known=known, identify_devices=args.identify)
     res = result["result"]
     if args.json:
         emit_json(result)
@@ -150,38 +170,66 @@ def cmd_devices(args) -> int:
             flags.append("[yellow]NEW[/yellow]")
         if d["randomized_mac"]:
             flags.append("private MAC")
-        rows.append([d["ip"], d["mac"], safe(d["name"] or ""), safe(d["vendor"] or "—"), ", ".join(flags),
-                     d["first_seen"] or ""])
-    table(f"Devices — {result['method']}", ["IP", "MAC", "Name", "Vendor", "Flags", "First seen"], rows)
+        if d.get("is_self"):
+            flags.append("this computer")
+        services = ", ".join(s["name"] for s in d.get("services") or [])
+        kind = d.get("type_label", "Unknown") + ("" if d.get("type_source") == "user" else f" ({d.get('type_confidence')})")
+        rows.append([d["ip"], d["mac"], safe(d["name"] or d.get("hostname") or ""), safe(kind),
+                     safe(d["vendor"] or "—"), safe(services), ", ".join(flags), d["first_seen"] or ""])
+    table(f"Devices — {result['method']}", ["IP", "MAC", "Name", "Type", "Vendor", "Services", "Flags", "First seen"],
+          rows)
     if result.get("sweep"):
         out(f"[dim]Sweep: {safe(result['sweep'])}[/dim]")
     for lim in result["limitations"]:
         out(f"[dim]· {safe(lim)}[/dim]")
-    out("[dim]Name a device: internet-monitor devices --name <MAC> \"Living room TV\"[/dim]")
+    out("[dim]Name a device: internet-monitor devices --name <MAC> \"Living room TV\" · "
+        "set its type: --type <MAC> tv · more detail: --identify[/dim]")
     return EXIT_OK
 
 
 def cmd_security(args) -> int:
+    from . import audit, netinfo
+
     provider = get_provider()
     conn = provider.connected_interface()
-    result = devices.discover(probe=False)
-    devs = (result["result"].get("data") or [])
+    aps = provider.access_points()
+    if not args.json:
+        out("[dim]Checking: attack signs, router port forwards (UPnP), firewall, listening services, DNS"
+            + (", device services" if args.identify else "") + "…[/dim]")
+    scan = devices.discover(probe=False, identify_devices=args.identify)
+    devs = (scan["result"].get("data") or [])
     prev = devices.gateway_history(devs)
-    findings = devices.security_posture(conn.data if conn.ok else None, devs, prev)
+    rd = netinfo.default_route().data or {}
+    report = audit.run_audit(wifi_iface=conn.data if conn.ok else None, access_points=aps.data if aps.ok else None,
+                             device_scan=scan, gateway=rd.get("gateway"), local_ip=rd.get("local_ip"),
+                             gateway_history=prev)
     if args.json:
-        emit_json({"findings": findings, "wifi": conn.to_dict(), "devices": len(devs)})
+        emit_json(report)
         return EXIT_OK
-    if not conn.ok:
-        out(f"[dim]Wi-Fi: {safe(conn.error)}[/dim]")
-    if not findings:
-        out("[green]No security observations.[/green]")
-    for f in findings:
-        st = SEV.get(f["severity"], "white")
-        out(f"[bold {st}]{f['severity'].upper():8}[/bold {st}] [bold]{safe(f['title'])}[/bold]")
-        out(f"           [dim]evidence:[/dim] {safe(f['evidence'])}")
-        if f.get("advice"):
-            out(f"           [dim]advice:[/dim] {safe(f['advice'])}")
-    out("[dim]Observations only; a finding is not proof of an attack. Nothing was changed.[/dim]")
+    s = report["summary"]
+    out(f"[bold]Security score {report['score']}/100[/bold] · {s['critical']} critical · {s['warning']} warning · "
+        f"{s['info']} info · {s['ok']} passed")
+    titles = {c["id"]: c["title"] for c in report["categories"]}
+    for cat in titles:
+        items = [f for f in report["findings"] if f["category"] == cat and (args.all or f["severity"] != "ok")]
+        if not items:
+            continue
+        out(f"\n[bold underline]{safe(titles[cat])}[/bold underline]")
+        for f in items:
+            st = SEV.get(f["severity"], "white")
+            out(f"[bold {st}]{f['severity'].upper():8}[/bold {st}] [bold]{safe(f['title'])}[/bold]")
+            for e in f["evidence"]:
+                out(f"           [dim]·[/dim] {safe(e)}")
+            if f.get("why"):
+                out(f"           [dim]why:[/dim] {safe(f['why'])}")
+            for i, step in enumerate(f["fix"], 1):
+                out(f"           [green]fix {i}:[/green] {safe(step)}")
+            if f.get("fix_command"):
+                out(f"           [green]run in {safe(f['fix_command']['shell'])}:[/green] {safe(f['fix_command']['command'])}")
+    if not args.all and s["ok"]:
+        out(f"\n[dim]{s['ok']} check(s) passed; show them with --all.[/dim]")
+    for lim in report["limitations"]:
+        out(f"[dim]· {safe(lim)}[/dim]")
     return EXIT_OK
 
 
@@ -588,10 +636,20 @@ def register(sub, common) -> None:
     d.add_argument("--probe", action="store_true", help="actively ping the local private /24 first (opt-in)")
     d.add_argument("--name", nargs=2, metavar=("MAC", "NAME"), help="give a device a friendly name")
     d.add_argument("--forget", metavar="MAC", help="remove a device from the known list")
+    d.add_argument("--identify", action="store_true",
+                   help="look up names and common services of each device to guess its type (sends packets)")
+    d.add_argument("--type", nargs=2, metavar=("MAC", "TYPE"),
+                   help="set a device's type yourself (use 'auto' to go back to the guess)")
+    d.add_argument("--update-vendors", action="store_true",
+                   help="download the public MAC vendor list (IEEE) so vendor names appear")
     d.set_defaults(func=cmd_devices)
 
-    sub.add_parser("security", parents=[common], help="security observations for this connection") \
-        .set_defaults(func=cmd_security)
+    sec = sub.add_parser("security", parents=[common],
+                         help="security check: attack signs, internet exposure, risky services, with fixes")
+    sec.add_argument("--identify", action="store_true",
+                     help="also check the services of each device on your network (sends packets, ~5-25 s)")
+    sec.add_argument("--all", action="store_true", help="also list the checks that passed")
+    sec.set_defaults(func=cmd_security)
     sub.add_parser("channels", parents=[common], help="channel congestion and recommendations") \
         .set_defaults(func=cmd_channels)
 

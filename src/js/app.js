@@ -38,6 +38,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   applyModeUI();
   await LiveFeatures.init();
   TrafficView.init();
+  SecurityView.init();
   const hash = location.hash.replace('#', '');
   if (hash) navigateTo(hash); // after detection, so sections load from the right data source
   if (DataSource.mode() === 'live') { // fill the channel map from the OS scan list without a click
@@ -122,7 +123,7 @@ function navigateTo(section) {
   navItem.setAttribute('aria-current', 'page');
 
   State.currentSection = section;
-  setText('page-title', navItem.textContent.trim());
+  setText('page-title', (navItem.querySelector('.nav-label') || navItem).textContent.trim());
   location.hash = section;
 
   if (section === 'history') {
@@ -139,6 +140,7 @@ function navigateTo(section) {
   }
   if (section === 'speedtest') ChartManager.initSpeedHistoryChart(SpeedTest.getResults());
   if (section === 'apps') TrafficView.show();
+  if (section === 'security') SecurityView.show();
 }
 
 /* ═══════════════════════════════════════════════════════════════

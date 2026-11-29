@@ -23,7 +23,7 @@ def report():
     return Report(started="a", finished="b", overall="healthy", duration_ms=1, evidence={}, findings=[])
 
 
-def discover(probe=False):
+def discover(probe=False, **kw):
     return {"result": {"mode": "live", "data": [
         {"ip": "192.168.1.1", "mac": "aa:aa:aa:00:00:01", "is_gateway": True, "randomized_mac": False, "vendor": None},
         {"ip": "192.168.1.9", "mac": "aa:aa:aa:00:00:09", "is_gateway": False, "randomized_mac": True, "vendor": None}]},
@@ -178,3 +178,54 @@ def test_export_download_headers(port):
     r.read()
     conn.close()
     assert r.status == 200 and "attachment" in r.getheader("Content-Disposition")
+
+
+def test_device_type_forget_and_vendor_endpoints():
+    a = app()
+    assert a.post("/api/v1/devices/scan", {"probe": False, "identify": "yes"})[0] == 400
+    assert a.post("/api/v1/devices/scan", {"probe": False, "identify": True})[0] == 200
+    assert a.post("/api/v1/devices/type", {"mac": "aa:aa:aa:00:00:09", "type": "tv"})[0] == 200
+    d = next(x for x in a.get("/api/v1/devices")[1]["result"]["data"] if x["mac"] == "aa:aa:aa:00:00:09")
+    assert d["type"] == "tv" and d["type_source"] == "user"
+    assert a.post("/api/v1/devices/type", {"mac": "aa:aa:aa:00:00:09", "type": "spaceship"})[0] == 400
+    assert a.post("/api/v1/devices/forget", {"mac": "aa:aa:aa:00:00:09"})[0] == 200
+    assert all(x["mac"] != "aa:aa:aa:00:00:09" for x in a.get("/api/v1/devices")[1]["result"]["data"])
+    assert a.post("/api/v1/devices/forget", {"mac": "aa:aa:aa:00:00:09"})[0] == 404
+
+
+def test_security_scan_report_alerts_and_fix_guard():
+    from internet_monitor import audit as audit_mod
+
+    calls = []
+
+    def fake_audit(**kw):
+        upnp = kw["upnp_fn"]()
+        return {"findings": [{"id": "upnp-map:TCP:3389", "category": "exposure", "severity": "critical",
+                              "title": "Port 3389/TCP is forwarded", "evidence": ["e"], "why": "w", "fix": ["f"],
+                              "action": {"type": "upnp_delete", "mapping": {"remote_host": "", "external_port": 3389,
+                                                                            "protocol": "TCP"}}}],
+                "summary": {"critical": 1}, "upnp": upnp}
+
+    a = app(audit_fn=fake_audit, upnp_fn=lambda: {"enabled": True, "control_url": "http://192.168.1.1/c",
+                                                  "service_type": "st"})
+    assert a.get("/api/v1/security/report")[0] == 404
+    status, body = a.post("/api/v1/security/scan", {})
+    assert status == 200 and a.get("/api/v1/security/report")[0] == 200
+    alerts = a.get("/api/v1/alerts")[1]["alerts"]
+    assert any(x["type"] == "security" and x["severity"] == "critical" for x in alerts)
+    # Only port forwards listed by the last check can be removed.
+    other = {"remote_host": "", "external_port": 22, "protocol": "TCP"}
+    assert a.post("/api/v1/security/fix", {"action": "upnp_delete", "mapping": other})[0] == 409
+    assert a.post("/api/v1/security/fix", {"action": "rm -rf", "mapping": other})[0] == 400
+    orig = audit_mod.upnp_delete
+    audit_mod.upnp_delete = lambda url, st, m: calls.append((url, st, m)) or {"ok": True}
+    try:
+        mapping = {"remote_host": "", "external_port": 3389, "protocol": "TCP"}
+        assert a.post("/api/v1/security/fix", {"action": "upnp_delete", "mapping": mapping})[0] == 200
+    finally:
+        audit_mod.upnp_delete = orig
+    assert calls == [("http://192.168.1.1/c", "st", mapping)]
+
+
+def test_security_scan_disabled_in_demo():
+    assert server.App(demo=True).post("/api/v1/security/scan", {})[0] == 400

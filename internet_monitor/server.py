@@ -29,7 +29,7 @@ from pathlib import Path
 from typing import Callable, Dict, Optional, Tuple
 from urllib.parse import parse_qs, unquote
 
-from . import __version__, ai, apps, channels, config, devices, metrics, netinfo, standards, survey
+from . import __version__, ai, apps, audit, channels, config, devices, metrics, netinfo, standards, survey
 from .traffic import InterfaceSampler
 from . import speedtest as speedtest_mod
 from .diagnostics import Probes, run_diagnostics
@@ -111,7 +111,7 @@ class App:
     def __init__(self, demo: bool = False, provider=None, route_fn=None, diagnostics_fn=None,
                  history: Optional[History] = None, collector=None, cfg: Optional[dict] = None,
                  speedtest_fn=None, discover_fn=None, ai_provider=None, traffic=None, usage_fn=None,
-                 connections_fn=None, rate_tracker=None) -> None:
+                 connections_fn=None, rate_tracker=None, audit_fn=None, upnp_fn=None) -> None:
         self.demo = demo
         self.cfg = cfg or config.load()
         self.provider = provider or get_provider(demo=demo)
@@ -125,7 +125,11 @@ class App:
                                           thresholds=self.cfg["thresholds"])
         self.collector = collector
         self.cache = TTLCache()
-        self.locks = {k: threading.Lock() for k in ("diagnostics", "speedtest", "devices", "survey", "ai")}
+        self.locks = {k: threading.Lock() for k in ("diagnostics", "speedtest", "devices", "survey", "ai", "security")}
+        self.audit_fn = audit_fn or audit.run_audit
+        self.upnp_fn = upnp_fn or audit.upnp_status
+        self.last_audit: Optional[dict] = None
+        self._upnp_state: Optional[dict] = None
         self.last_report: Optional[dict] = None
         self.last_speedtest: Optional[dict] = None
         self.last_devices: Optional[dict] = None
@@ -298,6 +302,10 @@ class App:
             return 200, self.last_devices
         if path == "/api/v1/security":
             return 200, self._security()
+        if path == "/api/v1/security/report":
+            if self.last_audit is None:
+                return 404, {"error": "no security check yet; POST /api/v1/security/scan"}
+            return 200, self.last_audit
         if path == "/api/v1/speedtest":
             if self.last_speedtest is None:
                 return 404, {"error": "no speed test yet; POST to this endpoint to run one"}
@@ -317,6 +325,41 @@ class App:
             return self._post(path, b)
         except ValueError as exc:
             return 400, {"error": str(exc)}
+
+    def _run_audit(self) -> Tuple[int, dict]:
+        """Run the security check; raise an alert for each new critical/warning finding."""
+        rd = self._route().data or {}
+        try:
+            upnp = self.upnp_fn()
+        except Exception as exc:
+            upnp = {"enabled": False, "note": f"UPnP check failed: {exc}"}
+        self._upnp_state = upnp
+        aps = self.provider.access_points()
+        devs = self._cached_devices()
+        prev = devices.gateway_history(devs, persist=False) if devs else None
+        report = self.audit_fn(wifi_iface=self._connected(), access_points=aps.data if aps.ok else None,
+                               device_scan=self.last_devices, gateway=rd.get("gateway"), local_ip=rd.get("local_ip"),
+                               gateway_history=prev, upnp_fn=lambda: upnp)
+        report["checked_at"] = time.time()
+        now = time.time()
+        for f in report["findings"]:
+            if f["severity"] in ("critical", "warning"):
+                self.history.alerts.raise_alert(
+                    key=f"security:{f['id']}", type_="security", severity=f["severity"], title=f["title"],
+                    detail=f.get("why") or f["title"], evidence=f["evidence"][:4], simulated=False, now=now,
+                    cooldown_s=6 * 3600)
+        self.last_audit = report
+        return 200, report
+
+    def _cached_devices(self) -> list:
+        """The device list of the last scan (mutable), or [] before the first scan."""
+        return ((self.last_devices or {}).get("result") or {}).get("data") or []
+
+    def _patch_device(self, mac: str, **changes) -> None:
+        mac = devices.normalize_mac(mac)
+        for d in self._cached_devices():
+            if d.get("mac") == mac:
+                d.update(changes)
 
     def _exclusive(self, name: str, fn: Callable[[], Tuple[int, dict]]):
         lock = self.locks[name]
@@ -353,11 +396,12 @@ class App:
             if self.demo:
                 return 400, {"error": "device discovery is disabled in demo mode"}
             probe = b.get("probe", False)
-            if not isinstance(probe, bool):
-                raise ValueError("'probe' must be true or false")
+            ident = b.get("identify", False)
+            if not isinstance(probe, bool) or not isinstance(ident, bool):
+                raise ValueError("'probe' and 'identify' must be true or false")
 
             def run_devices():
-                result = self.discover_fn(probe=probe)
+                result = self.discover_fn(probe=probe, identify_devices=ident)
                 devs = (result.get("result") or {}).get("data") or []
                 previous = devices.gateway_history(devs)
                 result["gateway_mac_previous"] = previous
@@ -378,7 +422,61 @@ class App:
             if not isinstance(mac, str) or (name is not None and not isinstance(name, str)):
                 raise ValueError("'mac' must be a string and 'name' a string or null")
             devices.KnownDevices().set_name(mac, name)
+            self._patch_device(mac, name=name)
             return 200, {"ok": True}
+
+        if path == "/api/v1/devices/type":
+            mac, kind = b.get("mac"), b.get("type")
+            if not isinstance(mac, str) or (kind is not None and not isinstance(kind, str)):
+                raise ValueError("'mac' must be a string and 'type' a string or null")
+            devices.KnownDevices().set_type(mac, kind)
+            for d in self._cached_devices():
+                if d.get("mac") == devices.normalize_mac(mac):
+                    fields = devices.Device.__dataclass_fields__
+                    obj = devices.Device(**{k: v for k, v in d.items() if k in fields})
+                    obj.type, obj.type_source = (kind, "user") if kind else ("unknown", "auto")
+                    devices.annotate_types([obj])
+                    d.update(obj.to_dict())
+            return 200, {"ok": True}
+
+        if path == "/api/v1/devices/forget":
+            mac = b.get("mac")
+            if not isinstance(mac, str):
+                raise ValueError("'mac' must be a string")
+            if not devices.KnownDevices().forget(mac):
+                return 404, {"error": "not a known device"}
+            cached = self._cached_devices()
+            cached[:] = [d for d in cached if d.get("mac") != devices.normalize_mac(mac)]
+            return 200, {"ok": True}
+
+        if path == "/api/v1/security/scan":
+            if self.demo:
+                return 400, {"error": "the security check uses real measurements and is disabled in demo mode"}
+            return self._exclusive("security", self._run_audit)
+
+        if path == "/api/v1/security/fix":
+            if self.demo:
+                return 400, {"error": "disabled in demo mode"}
+            action, mapping = b.get("action"), b.get("mapping")
+            if action != "upnp_delete" or not isinstance(mapping, dict):
+                raise ValueError("'action' must be 'upnp_delete' with a 'mapping' object")
+            listed = [f["action"]["mapping"] for f in (self.last_audit or {}).get("findings", [])
+                      if (f.get("action") or {}).get("type") == "upnp_delete"]
+            if mapping not in listed or not (self._upnp_state or {}).get("control_url"):
+                return 409, {"error": "that port forward is not in the last security check; run the check again"}
+
+            def run_fix():
+                st = self._upnp_state
+                res = audit.upnp_delete(st["control_url"], st["service_type"], mapping)
+                if res.get("ok"):
+                    self._run_audit()
+                return (200 if res.get("ok") else 502), res
+            return self._exclusive("security", run_fix)
+
+        if path == "/api/v1/devices/vendors/update":
+            if self.demo:
+                return 400, {"error": "disabled in demo mode"}
+            return self._exclusive("devices", lambda: (200, devices.update_vendor_database()))
 
         if path == "/api/v1/alerts/ack":
             alert_id = b.get("id")

@@ -44,8 +44,8 @@ with the evidence behind each conclusion. It runs on your machine; nothing is up
 | Download/upload throughput test (Cloudflare, data-capped) | ✅ `speedtest` |
 | Channel congestion analysis and transparent channel recommendations | ✅ `channels` |
 | Wi-Fi generation (4/5/6/6E/7) and channel width from OS evidence | ✅ where the OS reports it |
-| Device discovery (passive neighbour table; opt-in bounded sweep), known devices, new-device alerts | ✅ `devices` |
-| Security observations (open/WEP/TKIP networks, router MAC change) | ✅ `security` |
+| Device discovery (passive neighbour table; opt-in bounded sweep), device type, names and services (opt-in identify), known devices, new-device alerts | ✅ `devices` |
+| Security Center: attack signs (ARP spoofing, evil twin, DNS redirection), internet exposure (UPnP port forwards, NAT), risky services, firewall and DNS checks, with fixes | ✅ `security` |
 | Guided signal survey to find weak spots | ✅ `survey` |
 | Plain-language explanations — rule-based, or AI (Claude or any OpenAI-compatible/local model), off by default | ✅ `ask` |
 | Multi-machine hub + agents with token auth, Prometheus metrics, MQTT / Home Assistant | ✅ `hub`, `agent`, `/metrics`, `serve --mqtt` |
@@ -121,8 +121,8 @@ internet-monitor scan                # nearby access points
 internet-monitor diagnose            # connectivity troubleshooter
 internet-monitor speedtest           # download/upload throughput (uses up to 50 MB)
 internet-monitor channels            # channel congestion + recommendation
-internet-monitor devices [--probe]   # devices on your network; --name MAC "TV" to label one
-internet-monitor security            # security observations for this connection
+internet-monitor devices [--identify] [--probe]   # devices, types and services; --name MAC "TV", --type MAC tv
+internet-monitor security [--identify] # security check: attacks, exposure, risky services, with fixes
 internet-monitor survey add Kitchen  # record signal here; `survey report` lists weak spots
 internet-monitor ask "why are my calls unstable?"   # plain-language explanation
 internet-monitor monitor -o log.csv  # live signal monitor, saved to CSV (or .json)
@@ -182,6 +182,8 @@ internet_monitor/            Python package (standard library only; rich/anthrop
   channels.py            channel analysis and recommendations
   standards.py           Wi-Fi generation / width reporting
   devices.py             neighbour-table discovery, known devices, security observations
+  audit.py               security check: attack signs, UPnP exposure, firewall, services, DNS, fixes
+  identify.py            device names (mDNS, NetBIOS, DNS), service ports and type classification
   speedtest.py, survey.py, ai.py, metrics.py, hub.py, mqtt.py
   cli.py, commands.py    command-line interface
   server.py              local dashboard server + /api/v1

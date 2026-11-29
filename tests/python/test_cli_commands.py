@@ -41,7 +41,7 @@ def test_ask_preview(capsys):
 
 
 def test_devices_uses_discover(monkeypatch, capsys):
-    monkeypatch.setattr(commands.devices, "discover", lambda probe, known: {
+    monkeypatch.setattr(commands.devices, "discover", lambda probe, known, **kw: {
         "result": {"mode": "live", "data": [{"ip": "192.168.1.1", "mac": "aa:aa:aa:00:00:01", "name": None,
                                              "vendor": None, "is_gateway": True, "new": False,
                                              "randomized_mac": False, "first_seen": "t"}]},

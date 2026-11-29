@@ -37,7 +37,8 @@ history and alerts.
 | **Dashboard** | Active connection (Wi-Fi, Ethernet, VPN…), Wi-Fi signal and gauge, live download/upload chart, the busiest apps, and **Run check** — a step-by-step connectivity test with an explanation |
 | **Network Scanner** | Nearby Wi-Fi networks and a channel recommendation |
 | **Apps & Traffic** | Which apps used the most data (right now, 5 min … 7 days), live rate per network interface, and which apps are connected to where |
-| **Devices** | Devices your computer has seen on the local network; rename them; security observations |
+| **Devices** | Devices on your local network with their type, name, vendor and services; rename them, set their type, forget them |
+| **Security** | Security Center: a score, signs of attacks (ARP spoofing, look-alike Wi-Fi, DNS redirection), what is exposed to the internet (router port forwards via UPnP, NAT type), risky services on your devices and this computer, firewall and DNS, each with fix steps |
 | **Speed Test** | Download/upload speed, latency and jitter |
 | **History** | Signal, router and internet latency, DNS time and throughput over time, roaming and disconnect events, CSV/JSON export, and the signal survey |
 | **Alerts** | Problems detected automatically (weak signal, latency spikes, slow DNS, disconnects, new devices), with the evidence |
@@ -120,12 +121,52 @@ internet-monitor speedtest              # uses up to ~50 MB of data
 
 ```powershell
 internet-monitor devices                         # passive: sends nothing
+internet-monitor devices --identify              # names, services and device type (opt-in, ~5-25 s)
+internet-monitor devices --update-vendors        # download the MAC vendor list once (~5 MB)
 internet-monitor devices --name 70:f1:96:00:00:01 "Router"
+internet-monitor devices --type 8c:7a:b3:61:fc:f9 tv   # fix a guess; "auto" undoes it
 internet-monitor devices --probe                 # pings your local network first (opt-in)
-internet-monitor security
+internet-monitor security                        # security check with fixes (add --identify, --all)
 ```
 
-Only use `--probe` on networks you own or are allowed to scan.
+On the **Devices** page, **Identify** (on by default) works out what each device is. It looks up
+the device's name (mDNS, NetBIOS, or your router's DNS), checks about 25 common service ports
+(printer, Chromecast, AirPlay, file sharing, remote desktop and so on), and reads the title of
+the device's own web page. Each card then shows:
+
+- the device type, with a confidence level and a **Why?** list of the evidence behind the guess
+- the name, IP and MAC address, vendor, services and web-page title, and when the device was first seen and last identified
+- **Rename**, a **Type** menu to correct the guess, **Open** for devices with a web page, and **Forget**
+
+Use the chips above the cards or the **All types** menu to filter by type, and **Sort** to change
+the order. Names and services found by Identify are remembered, so later scans without it still
+show them. If vendors show as "Unknown", click **Download vendor list** below the cards. It
+downloads the public MAC vendor list once (from IEEE, with Wireshark's copy as a fallback).
+
+Identify only contacts private (local) addresses. Use it, and `--probe`, only on networks you
+own or are allowed to scan. Phones with private MAC addresses often answer nothing; set their
+type yourself.
+
+### "Is my network safe? Is anything exposed to the internet?"
+
+Open **Security** in the menu, or run `internet-monitor security --identify`. The check looks for:
+
+- **Attacks & spoofing**: the router's MAC address changing or one MAC answering for several
+  addresses (ARP spoofing signs), an open look-alike of your Wi-Fi (evil twin), and DNS
+  answering for names that do not exist (DNS redirection).
+- **Internet exposure**: whether UPnP is on, every port forward your router reports (each one is
+  reachable from the internet), and whether you have a public address, double NAT or
+  carrier-grade NAT.
+- **Devices on your network**: Telnet, FTP, unencrypted router admin pages, cameras, MQTT and
+  remote desktop (tick **Check devices too**).
+- **This computer**: the firewall state and the services that accept connections from the network.
+- **Wi-Fi & DNS**: encryption and the DNS servers in use.
+
+Each finding comes with its evidence, why it matters and numbered steps to fix it. Some also
+have a command to copy, or a **Remove this port forward** button that asks the router to close a
+UPnP port forward. That is the only change the page can make. Critical and warning findings
+also appear under **Alerts**. Findings are signs, not proof of an attack. No scan is run from the
+internet, and port forwards set by hand in the router are not always reported.
 
 ### Keep a record
 
