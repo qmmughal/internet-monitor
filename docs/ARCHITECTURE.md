@@ -93,10 +93,27 @@ Add the evidence collection to `run_diagnostics()` (with a timeout) and the rule
 | GET | `/api/v1/apps?window=` | Bytes per app over a period (60 s – 30 days) |
 | GET | `/api/v1/apps/live` | Per-app rates now |
 | GET | `/api/v1/connections` | Open connections grouped by app |
-| GET | `/api/v1/history?window=&limit=` | Samples (in memory) |
+| GET | `/api/v1/history?window=&limit=` | Samples (from memory, or from the database for older windows) |
+| GET | `/api/v1/history/aggregates?tier=minute\|hour\|day&window=` | Roll-ups from the database |
+| GET | `/api/v1/coverage?window=` | Monitoring gaps (sleep, shutdown); neither uptime nor downtime |
+| GET | `/api/v1/storage` | Database path, size, rows, retention, schema version, recovery notes |
+| GET | `/api/v1/health` | Overall status and incidents in progress |
+| GET | `/api/v1/incidents?window=&kind=&limit=` | Network Black Box incidents |
+| GET | `/api/v1/incidents/{id}` | One incident with observations and hypotheses |
+| GET | `/api/v1/incidents/{id}/timeline` | Samples, events and gaps around the incident |
+| GET | `/api/v1/incidents/{id}/export?format=json\|md\|html\|csv&redact=1` | Report download (OIIF JSON is redacted by default) |
+| GET | `/api/v1/applications/profiles` | Application profiles (built-in and custom, plus invalid ones with errors) |
+| GET/POST | `/api/v1/applications/readiness` | Last result / run checks (`{"profiles": [...]}`, one run at a time) |
+| GET | `/api/v1/applications/readiness/history?profile=&window=` | Past scores |
+| GET | `/api/v1/repairs?for=KIND` | Repair catalog for this platform |
+| GET | `/api/v1/repairs/history` | Every attempt with before/after measurements |
+| POST | `/api/v1/repairs/prepare` | `{"repair_id"}` → baseline, plan, single-use `confirm_token` (5 min) |
+| POST | `/api/v1/repairs/execute` | `{"attempt_id", "token", "confirm": true}` → run, re-measure, compare |
+| POST | `/api/v1/repairs/verify` | `{"attempt_id"}` → measure again (also for guided repairs) |
+| POST | `/api/v1/repairs/rollback` | `{"attempt_id"}` → undo, only where the app can undo it |
 | GET | `/api/v1/history/stats?window=` | Stats, baseline, thresholds, collector status |
 | GET | `/api/v1/history/export?format=csv\|json` | Download |
-| POST | `/api/v1/history/clear` | Delete history and alerts |
+| POST | `/api/v1/history/clear` | Delete history, events, gaps and alerts (incidents, repairs and readiness are kept) |
 | GET | `/api/v1/events?window=` | Roaming / network change / disconnect / reconnect |
 | GET | `/api/v1/alerts?active=1` | Alerts |
 | POST | `/api/v1/alerts/ack` `{id}`, `/api/v1/alerts/clear` | Manage alerts |
@@ -163,3 +180,9 @@ All dynamic text is inserted with `textContent` or `escapeHTML()`; SSIDs are att
   regression tests.
 
 No test needs Wi-Fi hardware or network access.
+
+## 2.0 additions
+
+See [V2_ARCHITECTURE.md](V2_ARCHITECTURE.md) for the storage layer, the Network Black Box, Application
+Readiness and Verified Repairs, and [ARCHITECTURE_DECISIONS.md](ARCHITECTURE_DECISIONS.md) for why they are
+built the way they are.

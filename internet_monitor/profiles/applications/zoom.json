@@ -1,0 +1,34 @@
+{
+  "id": "zoom",
+  "name": "Zoom",
+  "category": "video_conferencing",
+  "description": "Zoom web endpoints with call-quality targets.",
+  "endpoints": [
+    {
+      "host": "zoom.us",
+      "label": "Zoom web",
+      "port": 443,
+      "protocol": "https",
+      "required": true
+    },
+    {
+      "host": "api.zoom.us",
+      "label": "Zoom API",
+      "required": false,
+      "port": 443,
+      "protocol": "https"
+    }
+  ],
+  "expectations": {
+    "latency_good_ms": 100,
+    "latency_max_ms": 300,
+    "jitter_good_ms": 20,
+    "jitter_max_ms": 60,
+    "loss_max_pct": 25
+  },
+  "limitations": [
+    "Calls send audio and video over UDP to media relays. Only the signalling and web endpoints (TCP/TLS/HTTPS) are checked here. Zoom media uses UDP 8801\u20138810.",
+    "No sign-in is attempted; a reachable endpoint does not prove your account or organisation can use the service."
+  ],
+  "schema_version": "1.0"
+}

@@ -4,8 +4,9 @@
 
 /* ── Custom Properties ─────────────────────────────────────────── */
 :root {
-  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
-  --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
+  /* No web fonts: the dashboard must work offline. Inter/JetBrains Mono are used when installed locally. */
+  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Cascadia Mono', 'Fira Code', Consolas, 'SFMono-Regular', Menlo, monospace;
 
   /* Sizing */
   --sidebar-w: 240px;
@@ -663,6 +664,7 @@ body {
 .chart-box { position: relative; min-width: 0; }
 .chart-box-signal { height: 292px; padding: 16px; }
 .chart-box-traffic { height: 160px; }
+.chart-box-trend { height: 220px; padding: 8px 16px; }
 #networks-bar-chart, #band-donut-chart, #history-chart, #speed-history-chart {
   height: 260px !important;
   max-height: 260px;
@@ -1258,6 +1260,25 @@ code {
 .activity-rates { display: flex; flex-direction: column; gap: 12px; min-width: 180px; }
 .activity-chart { flex: 1; min-width: 260px; }
 .link { color: var(--accent); }
+
+/* ── Black Box / Readiness / Repairs ──────────────────────────── */
+.sub-title { font-size: 13px; font-weight: 600; margin: 14px 0 6px; }
+.export-row { font-size: 12px; margin: 8px 0; }
+.sev-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; background: var(--text-muted); }
+.sev-dot.diag-critical { background: var(--accent-danger); }
+.sev-dot.diag-warning { background: var(--accent-warn); }
+.sev-dot.diag-info { background: var(--accent); }
+.diag-finding .btn { align-self: flex-start; }
+.ready-grid > .empty-state { grid-column: 1 / -1; }
+.card-note { padding: 0 20px 14px; }
+#bb-content .card > .diag-result, #ar-results, #rp-catalog { padding: 12px 16px; }
+#bb-replay-body { padding: 0 20px 16px; }
+.ready-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; padding-top: 12px; }
+.ready-card { margin: 0; }
+.ready-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.ready-score { font-family: var(--font-mono); font-size: 22px; font-weight: 700; }
+#rp-plan { padding: 16px; }
+#rp-plan ol { margin: 8px 0 12px 18px; }
 
 /* ── Live speed ────────────────────────────────────────────────── */
 .bw-hero { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; padding-top: 12px; }

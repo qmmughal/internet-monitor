@@ -62,6 +62,22 @@ entirely on your own computer:
 
 ## ✨ Features
 
+### 🗃️ Network Black Box, readiness and verified repairs (new, unreleased)
+- **Network Black Box**: every outage and slowdown becomes an incident with its measurements, the normal values
+  before it, and suspected causes listed with the evidence for and against each. Replay it on a timeline,
+  compare incidents, and export a report for your ISP (HTML, Markdown, CSV or
+  [OIIF](docs/OIIF.md) JSON, with network names and addresses removed). Sleep and shutdown are recorded as
+  monitoring gaps, never as outages.
+- **Application Readiness**: can Teams, Zoom, Meet, GitHub, GitLab, Azure DevOps, Docker, PyPI, npm, NuGet, SSH,
+  OpenAI or Anthropic APIs be reached from here, and how fast? Transparent scores from DNS, TCP, TLS and HTTPS
+  checks, with each profile's limits stated. Add your own services as JSON ([guide](docs/READINESS.md)).
+- **Verified Repairs**: safe fixes (clear the DNS cache, renew DHCP, …) that run only after you confirm, then
+  measure before and after to show whether they helped. Admin-level fixes are shown as steps, never run for you.
+- **History on disk**: measurements are kept in a local SQLite database (7 days of detail, up to a year of
+  summaries, capped at 500 MB) and survive restarts. `internet-monitor service install` runs it at login
+  without admin rights.
+- **Works offline**: the dashboard no longer loads anything from the internet.
+
 ### 📶 Internet & bandwidth monitoring
 - Live **download/upload speed** for any connection type, per network interface.
 - **Which apps use the most internet**: data per app for right now, 5 minutes, 1 hour, 24 hours or 7 days
@@ -89,7 +105,7 @@ entirely on your own computer:
 - **Attack signs:** ARP spoofing indicators (router MAC changed, one MAC claiming several addresses),
   open **evil-twin** look-alikes of your Wi-Fi, and **DNS redirection / hijacking** of non-existent names.
 - **Internet exposure:** detects **UPnP** on the router and lists every **port forward** it reports
-  (each one is reachable from the internet). Also detects **public IP, double NAT or carrier-grade NAT (CGNAT)**.
+  (a configured forward is shown as *potentially* reachable, never as verified). Also detects **public IP, double NAT or carrier-grade NAT (CGNAT)**.
 - **Risky services** on your devices and this computer: Telnet, FTP, Remote Desktop (RDP), VNC,
   unencrypted router admin pages, IP camera streams (RTSP), MQTT, exposed databases.
 - **This computer:** firewall state and every service accepting network connections, with process names.
@@ -181,7 +197,8 @@ Security score 22/100 · 2 critical · 2 warning · 4 info · 5 passed
 Internet exposure
 CRITICAL Port 3389/TCP is forwarded to 192.168.1.23
            · Internet port 3389 → 192.168.1.23:3389 (TCP)
-           · This port is reachable from the internet.
+           · This forward is configured on the router, which has a public address: potentially reachable
+             from the internet if a program is listening (not tested from outside).
            fix 1: Remove the forward below if you do not know what opened it.
            fix 2: Then find the program on 192.168.1.23 that requested it and turn off its UPnP option.
 ```
@@ -253,8 +270,9 @@ Linux and macOS are covered by CI with captured command output.
   networks you own or may scan. Also opt-in: the vendor-list download, AI explanations (a redacted
   summary goes to the provider you configure), the hub/agents, and MQTT.
 - `serve` binds to `127.0.0.1`, rejects foreign `Host` headers (DNS rebinding), sends no CORS headers and
-  requires a custom header on every POST. No request value ever reaches an OS command. The only change the
-  tool can make to your network is removing a UPnP port forward you choose in the Security Center.
+  requires a custom header on every POST. No request value ever reaches an OS command. The tool changes nothing on its own: removing a UPnP
+  port forward and the repairs (DNS flush, DHCP renew, adapter restart) run only after you confirm each one,
+  and repairs that need administrator rights are shown as steps for you to follow, never run elevated.
 
 See [docs/PRIVACY.md](https://github.com/qmmughal/internet-monitor/blob/main/docs/PRIVACY.md), [docs/AI.md](https://github.com/qmmughal/internet-monitor/blob/main/docs/AI.md), [docs/DISTRIBUTED.md](https://github.com/qmmughal/internet-monitor/blob/main/docs/DISTRIBUTED.md) and
 [SECURITY.md](https://github.com/qmmughal/internet-monitor/blob/main/SECURITY.md). Settings: [docs/CONFIG.md](https://github.com/qmmughal/internet-monitor/blob/main/docs/CONFIG.md).
@@ -271,7 +289,8 @@ Each device shows its type (phone, TV, printer, camera…), name, vendor, open s
 
 **How do I check if my router has open ports or UPnP enabled?**
 Open the **Security** page, or run `internet-monitor security`. It asks the router (via UPnP) for every port
-forward, tells you which ones are reachable from the internet, and lets you remove one with a click.
+forward, tells you which ones are potentially reachable from the internet (configured, not tested from
+outside), and lets you remove one with a click.
 
 **Can it tell if someone is attacking my network or hacking my Wi-Fi?**
 It looks for common signs: ARP spoofing (the router's MAC address changing or being claimed by another

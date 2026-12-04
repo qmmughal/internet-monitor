@@ -154,9 +154,11 @@ Open **Security** in the menu, or run `internet-monitor security --identify`. Th
 - **Attacks & spoofing**: the router's MAC address changing or one MAC answering for several
   addresses (ARP spoofing signs), an open look-alike of your Wi-Fi (evil twin), and DNS
   answering for names that do not exist (DNS redirection).
-- **Internet exposure**: whether UPnP is on, every port forward your router reports (each one is
-  reachable from the internet), and whether you have a public address, double NAT or
-  carrier-grade NAT.
+- **Internet exposure**: whether UPnP is on, every port forward your router reports, and whether
+  you have a public address, double NAT or carrier-grade NAT. A forward is labelled by its
+  *exposure*: `potential` (public address: reachable if a program listens and nothing upstream
+  filters it), `unlikely` (carrier-grade NAT), `upstream` (double NAT) or `unknown`. The check does
+  not test ports from outside, so it never claims a forward is verified as reachable.
 - **Devices on your network**: Telnet, FTP, unencrypted router admin pages, cameras, MQTT and
   remote desktop (tick **Check devices too**).
 - **This computer**: the firewall state and the services that accept connections from the network.
@@ -182,6 +184,58 @@ For a simple log without the dashboard:
 ```powershell
 internet-monitor monitor -o signal-log.csv
 ```
+
+### "My internet dropped last night. What happened?" (Network Black Box)
+
+While `serve` (or the background service) runs, every outage and slowdown becomes an **incident**: when it
+started and ended, what was measured, the normal values from the hour before, and a list of suspected causes
+with the evidence for and against each one.
+
+```bash
+internet-monitor incidents list --window 7d
+internet-monitor incidents show 3f6c2a1e            # an ID prefix is enough
+internet-monitor incidents replay 3f6c2a1e          # the measurements, second by second
+internet-monitor incidents export 3f6c2a1e --format html -o outage.html   # for your ISP
+internet-monitor incidents export 3f6c2a1e --format pdf -o outage.pdf     # same report as a PDF
+```
+
+In the dashboard, **Black Box** lists incidents, replays one on a synchronized chart (latency, DNS, router and
+signal, with the incident shaded), and compares several side by side.
+
+Detected: internet unreachable beyond the router, router unreachable, Wi-Fi disconnects, DNS failures and slow
+DNS, packet loss, high latency, weak signal, a full connection, a captive portal (a sign-in page on hotel or
+guest Wi-Fi) and a slow VPN. A change of default gateway is recorded as a routing-change event. A lower-level problem hides the ones it causes
+(no separate "DNS failure" while the internet is down). If the computer was asleep, that time is a *monitoring
+gap*, never an outage. Exports use the [Open Internet Incident Format](OIIF.md) and remove network names and
+addresses by default.
+
+### "Will Teams, GitHub or PyPI work from here?" (Application Readiness)
+
+```bash
+internet-monitor readiness
+internet-monitor readiness --profile teams
+```
+
+See [READINESS.md](READINESS.md) for what is checked, how the score is calculated and how to add your own services.
+
+### "Fix it, and prove the fix worked" (Verified Repairs)
+
+```bash
+internet-monitor repair list
+internet-monitor repair run dns_flush      # shows the impact and asks before changing anything
+internet-monitor repair history
+```
+
+Each repair measures the router, internet and DNS before, applies the fix only after you confirm, measures again
+and records whether things improved, stayed the same or got worse. Repairs that need administrator rights, or
+that the app should not do for you (restarting the router, changing DNS servers), are **guided**: you get the
+steps, and `repair verify ID` measures the effect afterwards. The app never runs a repair on its own.
+
+### Keep it running
+
+`internet-monitor service install` starts the monitor at login without administrator rights
+(see [INSTALLATION.md](INSTALLATION.md#run-in-the-background-optional)). `internet-monitor doctor` checks the
+installation. History is kept in a local database: `internet-monitor db status|backup FILE|export FILE|import FILE`.
 
 ## Tips
 

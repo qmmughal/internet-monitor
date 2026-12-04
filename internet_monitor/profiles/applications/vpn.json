@@ -1,0 +1,34 @@
+{
+  "id": "vpn",
+  "name": "VPN readiness",
+  "category": "network",
+  "description": "Latency stability on the active connection, as needed for a VPN tunnel. Add your VPN gateway in a custom profile for a direct test.",
+  "endpoints": [
+    {
+      "host": "1.1.1.1",
+      "protocol": "tcp",
+      "label": "Cloudflare 1.1.1.1",
+      "port": 443,
+      "required": true
+    },
+    {
+      "host": "8.8.8.8",
+      "protocol": "tcp",
+      "label": "Google 8.8.8.8",
+      "port": 443,
+      "required": true
+    }
+  ],
+  "expectations": {
+    "latency_good_ms": 80,
+    "latency_max_ms": 300,
+    "jitter_good_ms": 20,
+    "jitter_max_ms": 80,
+    "loss_max_pct": 25
+  },
+  "limitations": [
+    "Your VPN gateway is not known to this built-in profile.",
+    "Most VPNs use UDP, which is not tested."
+  ],
+  "schema_version": "1.0"
+}

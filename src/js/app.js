@@ -40,6 +40,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   TrafficView.init();
   BandwidthView.init();
   SecurityView.init();
+  Insights.init();
   const hash = location.hash.replace('#', '');
   if (hash) navigateTo(hash); // after detection, so sections load from the right data source
   if (DataSource.mode() === 'live') { // fill the channel map from the OS scan list without a click
@@ -143,6 +144,7 @@ function navigateTo(section) {
   if (section === 'apps') TrafficView.show();
   if (section === 'bandwidth') BandwidthView.show(); else BandwidthView.hide();
   if (section === 'security') SecurityView.show();
+  Insights.show(section);
 }
 
 /* ═══════════════════════════════════════════════════════════════

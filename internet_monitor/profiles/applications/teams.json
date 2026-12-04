@@ -1,0 +1,42 @@
+{
+  "id": "teams",
+  "name": "Microsoft Teams",
+  "category": "video_conferencing",
+  "description": "Sign-in and Teams web endpoints, with call-quality latency and jitter targets.",
+  "endpoints": [
+    {
+      "host": "teams.microsoft.com",
+      "label": "Teams web",
+      "port": 443,
+      "protocol": "https",
+      "required": true
+    },
+    {
+      "host": "login.microsoftonline.com",
+      "label": "Microsoft sign-in",
+      "port": 443,
+      "protocol": "https",
+      "required": true
+    },
+    {
+      "host": "teams.live.com",
+      "label": "Teams (personal)",
+      "required": false,
+      "port": 443,
+      "protocol": "https"
+    }
+  ],
+  "expectations": {
+    "latency_good_ms": 100,
+    "latency_max_ms": 300,
+    "jitter_good_ms": 20,
+    "jitter_max_ms": 60,
+    "loss_max_pct": 25
+  },
+  "limitations": [
+    "Calls send audio and video over UDP to media relays. Only the signalling and web endpoints (TCP/TLS/HTTPS) are checked here.",
+    "No sign-in is attempted; a reachable endpoint does not prove your account or organisation can use the service.",
+    "Organisations may route Teams through a proxy or VPN that this check does not use."
+  ],
+  "schema_version": "1.0"
+}

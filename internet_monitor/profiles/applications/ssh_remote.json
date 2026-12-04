@@ -1,0 +1,33 @@
+{
+  "id": "ssh_remote",
+  "name": "SSH and remote development",
+  "category": "developer",
+  "description": "Outbound SSH (port 22) to well-known hosts, as a proxy for remote development and VS Code Remote-SSH.",
+  "endpoints": [
+    {
+      "host": "github.com",
+      "port": 22,
+      "protocol": "tcp",
+      "label": "github.com:22",
+      "required": true
+    },
+    {
+      "host": "gitlab.com",
+      "port": 22,
+      "protocol": "tcp",
+      "label": "gitlab.com:22",
+      "required": true
+    }
+  ],
+  "expectations": {
+    "latency_good_ms": 100,
+    "latency_max_ms": 400,
+    "jitter_good_ms": 30,
+    "jitter_max_ms": 100,
+    "loss_max_pct": 25
+  },
+  "limitations": [
+    "Tests that outbound port 22 is open, not your own servers: add them with a custom profile."
+  ],
+  "schema_version": "1.0"
+}

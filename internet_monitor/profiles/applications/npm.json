@@ -1,0 +1,25 @@
+{
+  "id": "npm",
+  "name": "npm registry",
+  "category": "developer",
+  "description": "The public npm registry.",
+  "endpoints": [
+    {
+      "host": "registry.npmjs.org",
+      "path": "/-/ping",
+      "label": "registry.npmjs.org",
+      "port": 443,
+      "protocol": "https",
+      "required": true
+    }
+  ],
+  "expectations": {
+    "latency_good_ms": 150,
+    "latency_max_ms": 600,
+    "loss_max_pct": 50
+  },
+  "limitations": [
+    "A registry or proxy configured in .npmrc is not used by this check."
+  ],
+  "schema_version": "1.0"
+}

@@ -1,0 +1,34 @@
+{
+  "id": "video_calls",
+  "name": "Video calls (generic)",
+  "category": "video_conferencing",
+  "description": "Latency, jitter and loss to well-connected anycast endpoints, against typical video-call targets.",
+  "endpoints": [
+    {
+      "host": "1.1.1.1",
+      "protocol": "tcp",
+      "label": "Cloudflare 1.1.1.1",
+      "port": 443,
+      "required": true
+    },
+    {
+      "host": "8.8.8.8",
+      "protocol": "tcp",
+      "label": "Google 8.8.8.8",
+      "port": 443,
+      "required": true
+    }
+  ],
+  "expectations": {
+    "latency_good_ms": 50,
+    "latency_max_ms": 200,
+    "jitter_good_ms": 15,
+    "jitter_max_ms": 50,
+    "loss_max_pct": 25
+  },
+  "limitations": [
+    "Measures the path to large anycast networks, not to a particular call provider.",
+    "Calls send audio and video over UDP to media relays. Only the signalling and web endpoints (TCP/TLS/HTTPS) are checked here."
+  ],
+  "schema_version": "1.0"
+}

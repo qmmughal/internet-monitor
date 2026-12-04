@@ -88,6 +88,29 @@ internet-monitor serve          # dashboard at http://127.0.0.1:8765
 Then see [USAGE.md](USAGE.md). If something reports *unavailable*, the message and hint explain
 why — see [TROUBLESHOOTING.md](TROUBLESHOOTING.md).
 
+## Run in the background (optional)
+
+```bash
+internet-monitor service install --dry-run   # show what would be written; changes nothing
+internet-monitor service install             # start at login, no administrator rights
+internet-monitor service status
+internet-monitor service uninstall
+```
+
+| OS | How | Restarts after a crash |
+|---|---|---|
+| Linux | systemd user unit `~/.config/systemd/user/internet-monitor.service` | yes |
+| macOS | LaunchAgent `~/Library/LaunchAgents/io.github.qmmughal.internet-monitor.plist` | yes |
+| Windows | `Internet Monitor.cmd` in your Startup folder (runs `pythonw`, no window) | no; `--method task` uses Task Scheduler instead, which may need administrator rights |
+
+Output goes to `serve.log` in the configuration folder (rotated at 5 MB). The service binds to 127.0.0.1 only.
+Validation status: the installers are unit-tested with mocked system commands; `--dry-run` output was checked
+on Windows 11; the generated systemd unit passes `systemd-analyze verify` (systemd 255); the LaunchAgent file
+parses as a valid property list; clean shutdown on SIGTERM is tested on Linux and macOS in CI. None of the
+installers has yet been installed and rebooted on a real machine (see [V2_PROGRESS.md](V2_PROGRESS.md)).
+
+Check an installation at any time with `internet-monitor doctor`.
+
 ## Update
 
 ```bash

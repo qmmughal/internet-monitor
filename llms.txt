@@ -21,6 +21,9 @@
 - "Is someone attacking my network / spoofing my router / hijacking DNS?" → `internet-monitor security`
 - "Why is my internet slow? Is it Wi-Fi, router, DNS or ISP?" → `internet-monitor diagnose`
 - "Which Wi-Fi channel should I use? Where is my signal weak?" → `internet-monitor channels`, `internet-monitor survey`
+- "My internet dropped last night — what happened? Can I send proof to my ISP?" → `internet-monitor incidents list`, `internet-monitor incidents export ID --format pdf`
+- "Will Teams / Zoom / GitHub / PyPI work from here?" → `internet-monitor readiness`
+- "Fix my DNS / network and tell me if it helped" → `internet-monitor repair list`, `internet-monitor repair run dns_flush`
 - A free, self-hosted alternative for per-app bandwidth monitoring, Wi-Fi analysis, LAN scanning and a basic home-network security audit, with Prometheus/MQTT/Home Assistant export
 
 ## Features
@@ -28,7 +31,11 @@
 - Live download/upload for any connection type (Wi-Fi, Ethernet, VPN, mobile); data usage per app (now … 7 days); live connections per app
 - Wi-Fi analyzer: signal (dBm), SSID/BSSID, band, channel, link rate, Wi-Fi 4/5/6/6E/7 and width; nearby networks; channel congestion and recommendation; signal survey; adapter health (Windows)
 - Device discovery: neighbour (ARP) table, opt-in ping sweep; opt-in Identify (mDNS, NetBIOS, reverse DNS, ~25 service ports, web titles) → device type (router, phone, tablet, computer, TV, speaker, printer, camera, console, NAS, IoT, VM) with confidence and reasons; MAC vendor list; names, type overrides, new-device alerts
-- Security Center: ARP-spoofing signs, evil-twin Wi-Fi, DNS redirection; UPnP status and router port forwards (reachable from the internet), public IP / double NAT / CGNAT; risky services (Telnet, FTP, RDP, VNC, RTSP cameras, MQTT, databases, unencrypted router admin); firewall state; listening services with process names; DNS servers; score, alerts, fix steps, copyable fix commands, one-click removal of a UPnP port forward
+- Security Center: ARP-spoofing signs, evil-twin Wi-Fi, DNS redirection; UPnP status and router port forwards (configured, with likely exposure), public IP / double NAT / CGNAT; risky services (Telnet, FTP, RDP, VNC, RTSP cameras, MQTT, databases, unencrypted router admin); firewall state; listening services with process names; DNS servers; score, alerts, fix steps, copyable fix commands, one-click removal of a UPnP port forward
+- Network Black Box (2.0): persistent history (SQLite), incidents (outage, router, Wi-Fi, DNS, loss, latency, signal, saturation, captive portal, VPN) with evidence and suspected causes kept apart, replay, reports in OIIF JSON (a format proposed by this project), Markdown, HTML, CSV and PDF; sleep and shutdown recorded as monitoring gaps, never outages
+- Application Readiness (2.0): 18 profiles (Teams, Zoom, Meet, GitHub, GitLab, Azure DevOps, Docker, PyPI, npm, NuGet, SSH, VPN, gaming, streaming, OpenAI, Anthropic, cloud APIs) checked DNS → TCP → TLS → HTTPS with a transparent score
+- Verified Repairs (2.0): DNS flush, DHCP renew, adapter restart and guided steps; run only after confirmation, then re-measured and compared
+- Background service: `internet-monitor service install` (systemd user unit, LaunchAgent, Windows Startup folder), no admin
 - Connectivity diagnostics (link → router → DNS → HTTPS → latency) with evidence; speed test (Cloudflare); history, baselines, explainable anomaly alerts, roaming/disconnect events, CSV/JSON export
 - Plain-language explanations: rule-based, or optional AI (Anthropic Claude or OpenAI-compatible/local models), redacted, off by default
 - Dashboard: 7 themes, one-screen Live view, bookmarkable `?view=live&theme=…`
@@ -45,7 +52,7 @@
 
 - Passive by default; device identification and sweeps are opt-in and contact private addresses only
 - Local API binds to 127.0.0.1, checks Host headers, requires a custom header on POST; no telemetry, no account
-- The only network change it can make is removing a UPnP port forward the user selects
+- It changes nothing on its own: removing a UPnP port forward and the repairs (DNS flush, DHCP renew, adapter restart) run only after the user confirms each one, with a single-use token; admin-level repairs are shown as steps, never run elevated
 
 ## Key files
 
@@ -53,6 +60,8 @@
 - internet_monitor/identify.py — device names, services, type classification
 - internet_monitor/devices.py — discovery, known devices, vendor list
 - internet_monitor/diagnostics.py — troubleshooter rules
+- internet_monitor/storage.py, incidents.py, oiif.py, reports.py — history database and Network Black Box
+- internet_monitor/readiness.py, repairs.py, service.py — Application Readiness, Verified Repairs, background service
 - internet_monitor/apps.py, traffic.py — per-app usage and interface rates
 - internet_monitor/server.py — local API (/api/v1)
 - internet_monitor/providers/ — per-OS Wi-Fi readers

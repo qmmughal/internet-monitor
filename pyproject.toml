@@ -48,14 +48,17 @@ Documentation = "https://github.com/qmmughal/internet-monitor/blob/main/docs/USA
 Issues = "https://github.com/qmmughal/internet-monitor/issues"
 
 [tool.setuptools]
-packages = ["internet_monitor", "internet_monitor.providers", "internet_monitor.web"]
+packages = ["internet_monitor", "internet_monitor.providers", "internet_monitor.web", "internet_monitor.schemas"]
 
 # Ship the dashboard (src/) inside the package so `pip install .` serves it too.
 [tool.setuptools.package-dir]
 "internet_monitor.web" = "src"
+"internet_monitor.schemas" = "schemas"
 
 [tool.setuptools.package-data]
-"internet_monitor.web" = ["*.html", "css/*", "js/*", "assets/*"]
+"internet_monitor.web" = ["*.html", "css/*", "js/*", "assets/*", "vendor/*"]
+"internet_monitor" = ["profiles/applications/*.json"]
+"internet_monitor.schemas" = ["incident/*.json", "incident/examples/*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests/python"]

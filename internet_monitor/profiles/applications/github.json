@@ -1,0 +1,49 @@
+{
+  "id": "github",
+  "name": "GitHub",
+  "category": "developer",
+  "description": "Web, API and git-over-SSH reachability.",
+  "endpoints": [
+    {
+      "host": "github.com",
+      "label": "github.com",
+      "port": 443,
+      "protocol": "https",
+      "required": true
+    },
+    {
+      "host": "api.github.com",
+      "label": "GitHub API",
+      "port": 443,
+      "protocol": "https",
+      "required": true
+    },
+    {
+      "host": "codeload.github.com",
+      "label": "Archive downloads",
+      "required": false,
+      "port": 443,
+      "protocol": "https"
+    },
+    {
+      "host": "github.com",
+      "port": 22,
+      "protocol": "tcp",
+      "label": "git over SSH (port 22)",
+      "required": false
+    }
+  ],
+  "expectations": {
+    "latency_good_ms": 150,
+    "latency_max_ms": 600,
+    "loss_max_pct": 50
+  },
+  "limitations": [
+    "No sign-in is attempted; a reachable endpoint does not prove your account or organisation can use the service.",
+    "Rate limits and repository permissions are not tested."
+  ],
+  "recommendations": {
+    "tcp": "If only port 22 fails, your network blocks SSH: use HTTPS remotes or ssh.github.com on port 443."
+  },
+  "schema_version": "1.0"
+}

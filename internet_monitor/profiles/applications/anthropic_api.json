@@ -1,0 +1,30 @@
+{
+  "id": "anthropic_api",
+  "name": "Anthropic API",
+  "category": "ai_api",
+  "description": "Reachability of the Anthropic API endpoint (no key is sent).",
+  "endpoints": [
+    {
+      "host": "api.anthropic.com",
+      "path": "/v1/models",
+      "expect_status": [
+        200,
+        401
+      ],
+      "label": "api.anthropic.com",
+      "port": 443,
+      "protocol": "https",
+      "required": true
+    }
+  ],
+  "expectations": {
+    "latency_good_ms": 150,
+    "latency_max_ms": 600,
+    "loss_max_pct": 50
+  },
+  "limitations": [
+    "No sign-in is attempted; a reachable endpoint does not prove your account or organisation can use the service.",
+    "Model availability and rate limits are not tested."
+  ],
+  "schema_version": "1.0"
+}

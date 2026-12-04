@@ -9,8 +9,6 @@
   <meta property="og:description" content="Per-app bandwidth, Wi-Fi analyzer, device discovery, open ports &amp; UPnP exposure and connectivity diagnostics. Free and local-first." />
   <title>Internet Monitor — Open Source Network Analyzer</title>
   <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/style.css" />
   <script src="js/theme-init.js"></script>
 </head>
@@ -42,6 +40,18 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
         <span class="nav-label">Security</span>
         <span class="badge" id="security-badge" data-count="0">0</span>
+      </a>
+      <a href="#blackbox" class="nav-item" id="nav-blackbox" data-section="blackbox" title="Network Black Box">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M7 8h.01"/></svg>
+        <span class="nav-label">Black Box</span>
+      </a>
+      <a href="#readiness" class="nav-item" id="nav-readiness" data-section="readiness" title="Application Readiness">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M15 17l2 2 4-4"/></svg>
+        <span class="nav-label">App Readiness</span>
+      </a>
+      <a href="#repairs" class="nav-item" id="nav-repairs" data-section="repairs" title="Verified Repairs">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg>
+        <span class="nav-label">Verified Repairs</span>
       </a>
       <a href="#bandwidth" class="nav-item" id="nav-bandwidth" data-section="bandwidth" title="Live Speed">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 4v16M3 16l4 4 4-4"/><path d="M17 20V4M13 8l4-4 4 4"/></svg>
@@ -451,6 +461,117 @@
       </div>
     </section>
 
+    <!-- ── NETWORK BLACK BOX ──────────────────────────────────── -->
+    <section class="section hidden" id="section-blackbox">
+      <div class="section-header">
+        <h1>Network Black Box</h1>
+        <p>Every outage and slowdown is recorded with the measurements around it, so you can replay it, see what
+          was observed, and send a report to your ISP or IT support. Suspected causes are shown separately from facts.</p>
+      </div>
+      <div class="empty-state" id="bb-unavailable" hidden>
+        This page needs real measurements. Start <code>internet-monitor serve</code> and open
+        <code>http://127.0.0.1:8765</code>.
+      </div>
+      <div id="bb-content">
+        <div class="diag-result" id="bb-active"></div>
+        <div class="card mt-4">
+          <div class="card-header">
+            <span class="card-title">Incidents</span>
+            <div class="card-actions">
+              <label class="visually-hidden" for="bb-window">Period</label>
+              <select class="select-sm" id="bb-window">
+                <option value="86400">Last 24 h</option><option value="604800" selected>Last 7 days</option>
+                <option value="2592000">Last 30 days</option><option value="31536000">Last year</option>
+              </select>
+              <label class="visually-hidden" for="bb-kind">Kind</label>
+              <select class="select-sm" id="bb-kind"><option value="">All kinds</option><option value="internet_outage">Internet outage</option><option value="gateway_unreachable">Router unreachable</option><option value="wifi_disconnect">Wi-Fi disconnect</option><option value="dns_failure">DNS failure</option><option value="high_dns_latency">Slow DNS</option><option value="packet_loss">Packet loss</option><option value="high_latency">High latency</option><option value="weak_signal">Weak signal</option><option value="bandwidth_saturation">Connection full</option></select>
+              <button type="button" class="btn btn-outline btn-sm" id="btn-bb-refresh">Refresh</button>
+            </div>
+          </div>
+          <div class="table-wrapper">
+            <table class="data-table">
+              <thead><tr><th scope="col"><span class="visually-hidden">Compare</span></th><th scope="col">Started</th><th scope="col">Duration</th><th scope="col">Incident</th><th scope="col">State</th><th scope="col">Most likely cause</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+              <tbody id="bb-tbody"><tr><td colspan="7" class="empty-state">Loading…</td></tr></tbody>
+            </table>
+          </div>
+          <div class="small muted mt-2 card-note"><span id="bb-note"></span> Tick two or more incidents to compare them.
+            Times without measurements (sleep, shutdown) are shown as gaps, never as outages.</div>
+        </div>
+        <div class="card mt-4" id="bb-compare" hidden>
+          <div class="card-header"><span class="card-title">Comparison</span></div>
+          <div class="table-wrapper"><table class="data-table" id="bb-compare-table"></table></div>
+        </div>
+        <div class="card mt-4" id="bb-replay" hidden>
+          <div class="card-header"><span class="card-title" id="bb-replay-title">Replay</span></div>
+          <div class="chart-box chart-box-bw"><canvas id="bb-chart"></canvas></div>
+          <div id="bb-replay-body"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── APPLICATION READINESS ──────────────────────────────── -->
+    <section class="section hidden" id="section-readiness">
+      <div class="section-header">
+        <h1>Application Readiness</h1>
+        <p>Can Teams, Zoom, GitHub, PyPI, Docker and other services be reached from here, and how fast? Each check
+          tests the service's public endpoints (DNS, connection, secure handshake, web response). It does not sign in and does
+          not measure the application itself.</p>
+      </div>
+      <div class="empty-state" id="ar-unavailable" hidden>
+        This page needs real measurements. Start <code>internet-monitor serve</code> and open
+        <code>http://127.0.0.1:8765</code>.
+      </div>
+      <div id="ar-content">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title" id="ar-time">Not checked yet</span>
+            <button type="button" class="btn btn-primary btn-sm" id="btn-ar-run">Check now</button>
+          </div>
+          <div class="ready-grid" id="ar-results"><div class="empty-state">Press “Check now” (about 10 seconds, a few KB of traffic).</div></div>
+          <div class="small muted mt-2 card-note" id="ar-note"></div>
+          <div class="small muted card-note">Score = 100 × (0.60 reach + 0.25 latency + 0.10 jitter + 0.05 loss); open “How this was measured” on a card for the numbers.
+            Add your own profiles as JSON files (see docs/READINESS.md).</div>
+        </div>
+        <div class="card mt-2" id="ar-trend-card" hidden>
+          <div class="card-header">
+            <span class="card-title">Score over the last 7 days</span>
+            <label class="small">Profile <select id="ar-trend-profile" class="select-sm"></select></label>
+          </div>
+          <div class="chart-box chart-box-trend"><canvas id="ar-trend"></canvas></div>
+          <div class="small muted card-note">One point per check. Gaps mean no check was run, not a failure.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── VERIFIED REPAIRS ───────────────────────────────────── -->
+    <section class="section hidden" id="section-repairs">
+      <div class="section-header">
+        <h1>Verified Repairs</h1>
+        <p>Safe fixes from a fixed list. Nothing runs until you confirm it, and every repair is measured before and
+          after so you can see whether it actually helped.</p>
+      </div>
+      <div class="empty-state" id="rp-unavailable" hidden>
+        This page needs real measurements. Start <code>internet-monitor serve</code> and open
+        <code>http://127.0.0.1:8765</code>.
+      </div>
+      <div id="rp-content">
+        <div class="card" id="rp-plan" hidden></div>
+        <div class="card mt-4">
+          <div class="card-header"><span class="card-title">Available repairs</span></div>
+          <div class="diag-result" id="rp-catalog"><div class="empty-state">Loading…</div></div>
+        </div>
+        <div class="card mt-4">
+          <div class="card-header"><span class="card-title">Repair history</span></div>
+          <div class="table-wrapper">
+            <table class="data-table">
+              <thead><tr><th scope="col">When</th><th scope="col">Repair</th><th scope="col">Status</th><th scope="col">Outcome</th><th scope="col">Before</th><th scope="col">After</th></tr></thead>
+              <tbody id="rp-history"><tr><td colspan="6" class="empty-state">Loading…</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- ── LIVE SPEED SECTION ─────────────────────────────────── -->
     <section class="section hidden" id="section-bandwidth">
       <div class="section-header">
@@ -702,7 +823,7 @@
   <div class="toast-container" id="toast-container"></div>
 
   <!-- Scripts -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="vendor/chart.umd.js"></script>
   <script src="js/utils.js"></script>
   <script src="js/api.js"></script>
   <script src="js/charts.js"></script>
@@ -714,6 +835,7 @@
   <script src="js/traffic.js"></script>
   <script src="js/bandwidth.js"></script>
   <script src="js/security.js"></script>
+  <script src="js/insights.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

@@ -126,7 +126,8 @@ def test_risky_audit_findings_and_fixes():
     by_id = {f["id"]: f for f in r["findings"]}
     assert by_id["upnp-map:TCP:3389"]["severity"] == "critical"
     assert by_id["upnp-map:TCP:3389"]["action"]["mapping"] == {"remote_host": "", "external_port": 3389, "protocol": "TCP"}
-    assert "reachable from the internet" in " ".join(by_id["upnp-map:TCP:3389"]["evidence"])
+    assert "potentially reachable" in " ".join(by_id["upnp-map:TCP:3389"]["evidence"])
+    assert by_id["upnp-map:TCP:3389"]["exposure"] == "potential"  # configured, never claimed as verified
     assert by_id["fw:off"]["severity"] == "critical" and by_id["fw:off"]["fix"]
     assert by_id["evil-twin"]["severity"] == "warning"
     assert by_id["dns-redirect"]["severity"] == "warning"

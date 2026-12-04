@@ -225,6 +225,10 @@ def test_security_scan_report_alerts_and_fix_guard():
     finally:
         audit_mod.upnp_delete = orig
     assert calls == [("http://192.168.1.1/c", "st", mapping)]
+    # recorded in the repair history; the fake router still lists the forward, so it is not called fixed
+    rec = a.get("/api/v1/repairs/history", {})[1]["attempts"][0]
+    assert rec["repair_id"] == "remove_upnp_forward" and rec["outcome"] == "no change"
+    assert rec["status"] == "applied" and "TCP port 3389" in rec["plan"]["detail"]
 
 
 def test_security_scan_disabled_in_demo():

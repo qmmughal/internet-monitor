@@ -1,0 +1,116 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/qmmughal/internet-monitor/schemas/incident/oiif-1.0.schema.json",
+  "title": "Open Internet Incident Format (OIIF) 1.0",
+  "description": "A connectivity incident recorded by a network monitor: what was observed, the measurements around it, suspected causes kept apart from facts, monitoring coverage and the redaction applied. Proposed by the Internet Monitor project; not an established industry standard.",
+  "type": "object",
+  "required": ["schema_version", "incident_id", "classification", "state", "severity", "started_at", "ended_at",
+               "evidence", "hypotheses", "measurements", "monitoring_coverage", "redaction", "source"],
+  "additionalProperties": true,
+  "properties": {
+    "schema_version": {"type": "string", "enum": ["1.0"]},
+    "incident_id": {"type": "string", "pattern": "^[0-9a-fA-F-]{8,64}$"},
+    "classification": {
+      "type": "string",
+      "description": "Kind of incident. Producers may use their own values prefixed with x-.",
+      "pattern": "^(wifi_disconnect|gateway_unreachable|internet_outage|dns_failure|high_dns_latency|packet_loss|high_latency|weak_signal|bandwidth_saturation|captive_portal|routing_change|vpn_degradation|application_unreachable|x-[a-z0-9_.-]+)$"
+    },
+    "title": {"type": "string"},
+    "layer": {"type": "string"},
+    "state": {"type": "string", "enum": ["detected", "investigating", "ongoing", "recovered", "resolved", "unknown"]},
+    "severity": {"type": "string", "enum": ["critical", "high", "medium", "low"]},
+    "confidence": {"type": ["string", "null"], "enum": ["high", "medium", "low", null]},
+    "started_at": {"type": "string", "description": "UTC, ISO 8601"},
+    "ended_at": {"type": ["string", "null"], "description": "UTC, ISO 8601; null while ongoing"},
+    "duration_s": {"type": ["number", "null"], "minimum": 0},
+    "exported_at": {"type": "string"},
+    "affected_interfaces": {
+      "type": "array",
+      "items": {"type": "object", "required": ["type"],
+                "properties": {"name": {"type": ["string", "null"]}, "type": {"type": ["string", "null"]}}}
+    },
+    "affected_profiles": {"type": "array", "items": {"type": "string"}},
+    "evidence": {
+      "type": "array",
+      "description": "Observed facts only, each prefixed with its UTC time.",
+      "items": {"type": "string"}
+    },
+    "hypotheses": {
+      "type": "array",
+      "description": "Suspected causes, most likely first. Not facts.",
+      "items": {
+        "type": "object",
+        "required": ["cause", "confidence", "supporting", "contradicting"],
+        "properties": {
+          "cause": {"type": "string"},
+          "confidence": {"type": "string", "enum": ["high", "medium", "low"]},
+          "supporting": {"type": "array", "items": {"type": "string"}},
+          "contradicting": {"type": "array", "items": {"type": "string"}},
+          "next_step": {"type": ["string", "null"]},
+          "remediation": {"type": ["string", "null"]},
+          "repair_ids": {"type": "array", "items": {"type": "string"}}
+        }
+      }
+    },
+    "suspected_root_cause": {"type": ["string", "null"]},
+    "recommended_next_steps": {"type": "array", "items": {"type": "string"}},
+    "recovery_evidence": {"type": "array", "items": {"type": "string"}},
+    "baseline": {"type": "object"},
+    "peak": {"type": "object"},
+    "measurements": {
+      "type": "array",
+      "description": "Samples from the pre-incident window to the post-incident window. Missing values are null, never invented.",
+      "items": {
+        "type": "object",
+        "required": ["timestamp", "mode"],
+        "properties": {
+          "timestamp": {"type": "string"},
+          "mode": {"type": "string", "enum": ["live", "estimated", "simulated", "unavailable"]},
+          "connected": {"type": ["boolean", "null"]},
+          "signal_dbm": {"type": ["number", "null"]},
+          "signal_mode": {"type": ["string", "null"]},
+          "gateway_ms": {"type": ["number", "null"], "minimum": 0},
+          "gateway_loss_pct": {"type": ["number", "null"], "minimum": 0},
+          "internet_ms": {"type": ["number", "null"], "minimum": 0},
+          "dns_ms": {"type": ["number", "null"], "minimum": 0},
+          "rx_bps": {"type": ["number", "null"], "minimum": 0},
+          "tx_bps": {"type": ["number", "null"], "minimum": 0},
+          "iface_type": {"type": ["string", "null"]}
+        }
+      }
+    },
+    "events": {
+      "type": "array",
+      "items": {"type": "object", "required": ["timestamp", "type"],
+                "properties": {"timestamp": {"type": "string"}, "type": {"type": "string"},
+                               "detail": {"type": ["string", "null"]}}}
+    },
+    "monitoring_coverage": {
+      "type": "object",
+      "description": "How much of the incident window was actually measured. Gaps are unknown, not up or down.",
+      "properties": {
+        "samples": {"type": "integer", "minimum": 0},
+        "window_s": {"type": "number", "minimum": 0},
+        "gaps": {"type": "array"}
+      }
+    },
+    "redaction": {
+      "type": "object",
+      "required": ["applied"],
+      "properties": {
+        "applied": {"type": "boolean"},
+        "policy": {"type": "string"},
+        "removed_fields": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "source": {
+      "type": "object",
+      "required": ["software"],
+      "properties": {
+        "software": {"type": "string"},
+        "version": {"type": "string"},
+        "platform": {"type": "string"}
+      }
+    }
+  }
+}

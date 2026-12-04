@@ -378,9 +378,24 @@ def cmd_monitor(args) -> int:
 
 # ─── serve ───────────────────────────────────────────────────────
 
+def _redirect_output(path: str, max_bytes: int = 5 * 1024 * 1024) -> None:
+    """Send console output to a log file (used by the background service). Keeps one rotated copy."""
+    import os
+
+    p = os.path.abspath(path)
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    if os.path.exists(p) and os.path.getsize(p) > max_bytes:
+        os.replace(p, p + ".1")
+    fh = open(p, "a", encoding="utf-8", buffering=1, errors="replace")
+    sys.stdout = sys.stderr = fh
+    print(f"--- started {time.strftime('%Y-%m-%d %H:%M:%S')} ---")
+
+
 def cmd_serve(args) -> int:
     from .server import serve
 
+    if getattr(args, "log_file", None):
+        _redirect_output(args.log_file)
     return serve(host=args.host, port=args.port, demo=args.demo, allow_remote=args.allow_remote,
                  collect=not args.no_collect, interval_s=args.interval, mqtt=args.mqtt)
 
@@ -408,6 +423,11 @@ def build_parser() -> argparse.ArgumentParser:
   internet-monitor devices             devices on your network (passive)
   internet-monitor ask "why is my wifi slow?"   plain-language explanation
   internet-monitor history / alerts    from a running `serve`
+  internet-monitor incidents list      Network Black Box: recorded outages and slowdowns
+  internet-monitor readiness           can Teams, GitHub, PyPI… be reached, and how fast?
+  internet-monitor repair list         safe fixes, applied only with your consent, then measured
+  internet-monitor service install     run in the background at login (no admin rights)
+  internet-monitor doctor              check the installation
 
 legacy flags (v1.0): --scan, --signal, --export csv|json
 
@@ -442,11 +462,14 @@ exit codes: 0 ok · 1 problem found · 2 usage error · 3 data unavailable""",
     s.add_argument("--interval", type=float, default=None, help="history sampling interval in seconds (default 10)")
     s.add_argument("--no-collect", action="store_true", help="do not collect history in the background")
     s.add_argument("--mqtt", action="store_true", help="publish samples to MQTT (configure in config.json)")
+    s.add_argument("--log-file", help="write output to FILE instead of the console (used by `service install`)")
     s.set_defaults(func=cmd_serve)
 
     from .commands import register
+    from .commands_v2 import register as register_v2
 
     register(sub, common)
+    register_v2(sub, common)
     return parser
 
 

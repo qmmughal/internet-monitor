@@ -1,0 +1,25 @@
+{
+  "id": "nuget",
+  "name": "NuGet",
+  "category": "developer",
+  "description": "The NuGet v3 service index.",
+  "endpoints": [
+    {
+      "host": "api.nuget.org",
+      "path": "/v3/index.json",
+      "label": "api.nuget.org",
+      "port": 443,
+      "protocol": "https",
+      "required": true
+    }
+  ],
+  "expectations": {
+    "latency_good_ms": 150,
+    "latency_max_ms": 600,
+    "loss_max_pct": 50
+  },
+  "limitations": [
+    "Private feeds configured in nuget.config are not used by this check."
+  ],
+  "schema_version": "1.0"
+}

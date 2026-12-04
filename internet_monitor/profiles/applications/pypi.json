@@ -1,0 +1,32 @@
+{
+  "id": "pypi",
+  "name": "PyPI",
+  "category": "developer",
+  "description": "Python package index and file downloads.",
+  "endpoints": [
+    {
+      "host": "pypi.org",
+      "path": "/simple/pip/",
+      "label": "pypi.org index",
+      "port": 443,
+      "protocol": "https",
+      "required": true
+    },
+    {
+      "host": "files.pythonhosted.org",
+      "label": "Package files",
+      "port": 443,
+      "protocol": "https",
+      "required": true
+    }
+  ],
+  "expectations": {
+    "latency_good_ms": 150,
+    "latency_max_ms": 600,
+    "loss_max_pct": 50
+  },
+  "limitations": [
+    "A company proxy or mirror configured in pip is not used by this check."
+  ],
+  "schema_version": "1.0"
+}

@@ -66,7 +66,7 @@
       { "@type": "Question", "name": "How can I see all devices connected to my Wi-Fi?",
         "acceptedAnswer": { "@type": "Answer", "text": "Open Devices in Internet Monitor and click Discover with Identify ticked, or run 'internet-monitor devices --identify'. Each device shows its type, name, vendor and open services." } },
       { "@type": "Question", "name": "How do I check if my router has open ports or UPnP enabled?",
-        "acceptedAnswer": { "@type": "Answer", "text": "Run 'internet-monitor security' or open the Security page. It asks the router for every UPnP port forward, shows which are reachable from the internet, and can remove one with a click." } },
+        "acceptedAnswer": { "@type": "Answer", "text": "Run 'internet-monitor security' or open the Security page. It asks the router for every UPnP port forward, shows which may be reachable from the internet, and can remove one with a click." } },
       { "@type": "Question", "name": "Can I detect if someone is attacking my home network?",
         "acceptedAnswer": { "@type": "Answer", "text": "Internet Monitor looks for common signs: ARP spoofing (router MAC changes), open evil-twin Wi-Fi look-alikes, DNS hijacking and unknown new devices, each with steps to check and fix it." } },
       { "@type": "Question", "name": "Is Internet Monitor free?",
@@ -152,10 +152,10 @@
     <h2>Security Center: what is exposed, and how to fix it</h2>
     <p class="sub">Signs of attacks, internet exposure and risky services, each with evidence and step-by-step fixes.</p>
     <div class="pair">
-      <figure><img src="images/security.png" width="1440" height="1150" loading="lazy" alt="Security Center listing Telnet on the router, a UPnP port forward reachable from the internet and an evil-twin Wi-Fi, with fixes" /><figcaption>Security score, findings and fixes (sample data)</figcaption></figure>
+      <figure><img src="images/security.png" width="1440" height="1150" loading="lazy" alt="Security Center listing Telnet on the router, a UPnP port forward that may be reachable from the internet and an evil-twin Wi-Fi, with fixes" /><figcaption>Security score, findings and fixes (sample data)</figcaption></figure>
       <div class="grid" style="grid-template-columns:1fr">
         <div class="card"><h3>Attack signs</h3><p>ARP spoofing (router MAC changes), open evil-twin Wi-Fi look-alikes, DNS hijacking and unknown new devices.</p></div>
-        <div class="card"><h3>Internet exposure</h3><p>Detects UPnP and lists every router port forward that is reachable from the internet. Remove one with a click. Shows public IP, double NAT or CGNAT.</p></div>
+        <div class="card"><h3>Internet exposure</h3><p>Detects UPnP and lists every router port forward and whether it may be reachable from the internet. Remove one with a click. Shows public IP, double NAT or CGNAT.</p></div>
         <div class="card"><h3>Risky services</h3><p>Telnet, FTP, Remote Desktop, VNC, camera streams, MQTT, unencrypted router admin pages and exposed databases, plus the firewall state and DNS servers.</p></div>
       </div>
     </div>
@@ -186,7 +186,7 @@ internet-monitor security --identify  # what is exposed, and how to fix it</pre>
     <h2>FAQ</h2>
     <details open><summary>How do I see which app is using my internet on Windows?</summary><p>Run <code>internet-monitor apps --window 1h</code>, or open Apps &amp; Traffic in the dashboard. It shows data downloaded and uploaded per app, without admin rights.</p></details>
     <details><summary>How can I see all devices connected to my Wi-Fi?</summary><p>Open Devices and click Discover with Identify ticked, or run <code>internet-monitor devices --identify</code>. Each device shows its type, name, vendor and open services.</p></details>
-    <details><summary>How do I check if my router has open ports or UPnP enabled?</summary><p>Open the Security page or run <code>internet-monitor security</code>. It lists every UPnP port forward, shows which are reachable from the internet, and can remove one with a click.</p></details>
+    <details><summary>How do I check if my router has open ports or UPnP enabled?</summary><p>Open the Security page or run <code>internet-monitor security</code>. It lists every UPnP port forward, shows which may be reachable from the internet, and can remove one with a click.</p></details>
     <details><summary>Can it detect if someone is attacking my network?</summary><p>It looks for common signs (ARP spoofing, evil-twin Wi-Fi, DNS hijacking, unknown new devices) and gives steps to check and fix each. These are signs, not proof.</p></details>
     <details><summary>Does it send my data anywhere?</summary><p>No. It runs locally. Diagnostics contact a few public test endpoints, and the speed test uses Cloudflare. AI explanations are optional and off by default.</p></details>
     <details><summary>Is it free?</summary><p>Yes. It is MIT-licensed open source, free for personal and commercial use.</p></details>

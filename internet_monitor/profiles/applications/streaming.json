@@ -1,0 +1,32 @@
+{
+  "id": "streaming",
+  "name": "Video streaming",
+  "category": "streaming",
+  "description": "Reachability of major streaming services.",
+  "endpoints": [
+    {
+      "host": "www.youtube.com",
+      "label": "YouTube",
+      "port": 443,
+      "protocol": "https",
+      "required": true
+    },
+    {
+      "host": "www.netflix.com",
+      "label": "Netflix",
+      "required": false,
+      "port": 443,
+      "protocol": "https"
+    }
+  ],
+  "expectations": {
+    "latency_good_ms": 150,
+    "latency_max_ms": 600,
+    "loss_max_pct": 50
+  },
+  "limitations": [
+    "Video is served from CDN caches that are not tested.",
+    "Throughput is not measured here; run the speed test for that."
+  ],
+  "schema_version": "1.0"
+}

@@ -1,0 +1,31 @@
+{
+  "id": "azure_devops",
+  "name": "Azure DevOps",
+  "category": "developer",
+  "description": "Azure DevOps Services and Microsoft sign-in.",
+  "endpoints": [
+    {
+      "host": "dev.azure.com",
+      "label": "dev.azure.com",
+      "port": 443,
+      "protocol": "https",
+      "required": true
+    },
+    {
+      "host": "login.microsoftonline.com",
+      "label": "Microsoft sign-in",
+      "port": 443,
+      "protocol": "https",
+      "required": true
+    }
+  ],
+  "expectations": {
+    "latency_good_ms": 150,
+    "latency_max_ms": 600,
+    "loss_max_pct": 50
+  },
+  "limitations": [
+    "No sign-in is attempted; a reachable endpoint does not prove your account or organisation can use the service."
+  ],
+  "schema_version": "1.0"
+}

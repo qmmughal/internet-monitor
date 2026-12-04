@@ -1,0 +1,39 @@
+{
+  "id": "cloud_apis",
+  "name": "Cloud APIs",
+  "category": "cloud",
+  "description": "Management endpoints of the large cloud providers.",
+  "endpoints": [
+    {
+      "host": "management.azure.com",
+      "label": "Azure Resource Manager",
+      "port": 443,
+      "protocol": "https",
+      "required": true
+    },
+    {
+      "host": "sts.amazonaws.com",
+      "label": "AWS STS",
+      "port": 443,
+      "protocol": "https",
+      "required": true
+    },
+    {
+      "host": "www.googleapis.com",
+      "label": "Google APIs",
+      "port": 443,
+      "protocol": "https",
+      "required": true
+    }
+  ],
+  "expectations": {
+    "latency_good_ms": 150,
+    "latency_max_ms": 600,
+    "loss_max_pct": 50
+  },
+  "limitations": [
+    "No sign-in is attempted; a reachable endpoint does not prove your account or organisation can use the service.",
+    "Regional endpoints you use may differ."
+  ],
+  "schema_version": "1.0"
+}

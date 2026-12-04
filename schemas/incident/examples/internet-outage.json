@@ -1,0 +1,398 @@
+{
+  "schema_version": "1.0",
+  "incident_id": "3f6c2a1e-8d4b-4c7a-9e21-5b0d7f4a6c11",
+  "classification": "internet_outage",
+  "title": "Internet unreachable beyond the router",
+  "layer": "internet",
+  "state": "recovered",
+  "severity": "critical",
+  "confidence": "high",
+  "started_at": "2025-12-04T15:40:00+00:00",
+  "detected_at": "2025-12-04T15:40:30+00:00",
+  "ended_at": "2025-12-04T15:45:00+00:00",
+  "duration_s": 300.0,
+  "affected_interfaces": [
+    {
+      "name": null,
+      "type": "wifi"
+    }
+  ],
+  "affected_profiles": [],
+  "peak": {
+    "gateway_ms": 3.1,
+    "gateway_loss_pct": 0.0,
+    "signal_dbm": -55
+  },
+  "baseline": {
+    "internet_ms": {
+      "median": 21.0,
+      "samples": 20
+    },
+    "gateway_ms": {
+      "median": 3.1,
+      "samples": 21
+    },
+    "dns_ms": {
+      "median": 14.0,
+      "samples": 20
+    },
+    "signal_dbm": {
+      "median": -55,
+      "samples": 21
+    },
+    "gateway_loss_pct": {
+      "median": 0.0,
+      "samples": 21
+    }
+  },
+  "hypotheses": [
+    {
+      "cause": "Problem upstream of your router (modem, ISP line or ISP network)",
+      "supporting": [
+        "the router answered pings during the outage",
+        "DNS failed at the same time",
+        "Wi-Fi signal was not weak"
+      ],
+      "contradicting": [],
+      "confidence": "high",
+      "next_step": "Check the modem's status lights and your ISP's status page; restart the modem if it shows no internet.",
+      "remediation": "If outages repeat, send the incident report to your ISP.",
+      "repair_ids": []
+    },
+    {
+      "cause": "Router lost its internet (WAN) connection",
+      "supporting": [
+        "the router answered pings during the outage"
+      ],
+      "contradicting": [],
+      "confidence": "medium",
+      "next_step": "Open the router's admin page and check the WAN/Internet status and its log.",
+      "remediation": "Restart the router; if it recurs, check the cable between modem and router.",
+      "repair_ids": []
+    }
+  ],
+  "suspected_root_cause": "Problem upstream of your router (modem, ISP line or ISP network)",
+  "recommended_next_steps": [
+    "Check the modem's status lights and your ISP's status page; restart the modem if it shows no internet.",
+    "Open the router's admin page and check the WAN/Internet status and its log."
+  ],
+  "recovery_evidence": [
+    "2025-12-04T15:45:00+00:00: 3 consecutive good measurements"
+  ],
+  "monitoring_coverage": {
+    "samples": 11,
+    "window_s": 300.0,
+    "expected_samples_approx": 30,
+    "gaps": []
+  },
+  "relapses": 0,
+  "data_mode": "live",
+  "source": {
+    "software": "internet-monitor",
+    "version": "2.0.0",
+    "platform": "Windows"
+  },
+  "evidence": [
+    "2025-12-04T15:40:30+00:00: TCP connection to 1.1.1.1:443 failed",
+    "2025-12-04T15:40:30+00:00: DNS lookup failed too",
+    "2025-12-04T15:41:00+00:00: TCP connection to 1.1.1.1:443 failed",
+    "2025-12-04T15:41:00+00:00: DNS lookup failed too",
+    "2025-12-04T15:41:30+00:00: TCP connection to 1.1.1.1:443 failed",
+    "2025-12-04T15:41:30+00:00: DNS lookup failed too",
+    "2025-12-04T15:42:00+00:00: TCP connection to 1.1.1.1:443 failed",
+    "2025-12-04T15:42:00+00:00: DNS lookup failed too",
+    "2025-12-04T15:42:30+00:00: TCP connection to 1.1.1.1:443 failed",
+    "2025-12-04T15:42:30+00:00: DNS lookup failed too",
+    "2025-12-04T15:43:00+00:00: TCP connection to 1.1.1.1:443 failed",
+    "2025-12-04T15:43:00+00:00: DNS lookup failed too",
+    "2025-12-04T15:43:30+00:00: TCP connection to 1.1.1.1:443 failed",
+    "2025-12-04T15:43:30+00:00: DNS lookup failed too"
+  ],
+  "measurements": [
+    {
+      "timestamp": "2025-12-04T15:38:00+00:00",
+      "mode": "live",
+      "connected": true,
+      "signal_dbm": -55,
+      "signal_mode": null,
+      "gateway_ms": 3.1,
+      "gateway_loss_pct": 0.0,
+      "internet_ms": 21.0,
+      "dns_ms": 14.0,
+      "rx_bps": null,
+      "tx_bps": null,
+      "iface_type": "wifi",
+      "probed": true
+    },
+    {
+      "timestamp": "2025-12-04T15:38:30+00:00",
+      "mode": "live",
+      "connected": true,
+      "signal_dbm": -55,
+      "signal_mode": null,
+      "gateway_ms": 3.1,
+      "gateway_loss_pct": 0.0,
+      "internet_ms": 21.0,
+      "dns_ms": 14.0,
+      "rx_bps": null,
+      "tx_bps": null,
+      "iface_type": "wifi",
+      "probed": true
+    },
+    {
+      "timestamp": "2025-12-04T15:39:00+00:00",
+      "mode": "live",
+      "connected": true,
+      "signal_dbm": -55,
+      "signal_mode": null,
+      "gateway_ms": 3.1,
+      "gateway_loss_pct": 0.0,
+      "internet_ms": 21.0,
+      "dns_ms": 14.0,
+      "rx_bps": null,
+      "tx_bps": null,
+      "iface_type": "wifi",
+      "probed": true
+    },
+    {
+      "timestamp": "2025-12-04T15:39:30+00:00",
+      "mode": "live",
+      "connected": true,
+      "signal_dbm": -55,
+      "signal_mode": null,
+      "gateway_ms": 3.1,
+      "gateway_loss_pct": 0.0,
+      "internet_ms": 21.0,
+      "dns_ms": 14.0,
+      "rx_bps": null,
+      "tx_bps": null,
+      "iface_type": "wifi",
+      "probed": true
+    },
+    {
+      "timestamp": "2025-12-04T15:40:00+00:00",
+      "mode": "live",
+      "connected": true,
+      "signal_dbm": -55,
+      "signal_mode": null,
+      "gateway_ms": 3.1,
+      "gateway_loss_pct": 0.0,
+      "internet_ms": null,
+      "dns_ms": null,
+      "rx_bps": null,
+      "tx_bps": null,
+      "iface_type": "wifi",
+      "probed": true
+    },
+    {
+      "timestamp": "2025-12-04T15:40:30+00:00",
+      "mode": "live",
+      "connected": true,
+      "signal_dbm": -55,
+      "signal_mode": null,
+      "gateway_ms": 3.1,
+      "gateway_loss_pct": 0.0,
+      "internet_ms": null,
+      "dns_ms": null,
+      "rx_bps": null,
+      "tx_bps": null,
+      "iface_type": "wifi",
+      "probed": true
+    },
+    {
+      "timestamp": "2025-12-04T15:41:00+00:00",
+      "mode": "live",
+      "connected": true,
+      "signal_dbm": -55,
+      "signal_mode": null,
+      "gateway_ms": 3.1,
+      "gateway_loss_pct": 0.0,
+      "internet_ms": null,
+      "dns_ms": null,
+      "rx_bps": null,
+      "tx_bps": null,
+      "iface_type": "wifi",
+      "probed": true
+    },
+    {
+      "timestamp": "2025-12-04T15:41:30+00:00",
+      "mode": "live",
+      "connected": true,
+      "signal_dbm": -55,
+      "signal_mode": null,
+      "gateway_ms": 3.1,
+      "gateway_loss_pct": 0.0,
+      "internet_ms": null,
+      "dns_ms": null,
+      "rx_bps": null,
+      "tx_bps": null,
+      "iface_type": "wifi",
+      "probed": true
+    },
+    {
+      "timestamp": "2025-12-04T15:42:00+00:00",
+      "mode": "live",
+      "connected": true,
+      "signal_dbm": -55,
+      "signal_mode": null,
+      "gateway_ms": 3.1,
+      "gateway_loss_pct": 0.0,
+      "internet_ms": null,
+      "dns_ms": null,
+      "rx_bps": null,
+      "tx_bps": null,
+      "iface_type": "wifi",
+      "probed": true
+    },
+    {
+      "timestamp": "2025-12-04T15:42:30+00:00",
+      "mode": "live",
+      "connected": true,
+      "signal_dbm": -55,
+      "signal_mode": null,
+      "gateway_ms": 3.1,
+      "gateway_loss_pct": 0.0,
+      "internet_ms": null,
+      "dns_ms": null,
+      "rx_bps": null,
+      "tx_bps": null,
+      "iface_type": "wifi",
+      "probed": true
+    },
+    {
+      "timestamp": "2025-12-04T15:43:00+00:00",
+      "mode": "live",
+      "connected": true,
+      "signal_dbm": -55,
+      "signal_mode": null,
+      "gateway_ms": 3.1,
+      "gateway_loss_pct": 0.0,
+      "internet_ms": null,
+      "dns_ms": null,
+      "rx_bps": null,
+      "tx_bps": null,
+      "iface_type": "wifi",
+      "probed": true
+    },
+    {
+      "timestamp": "2025-12-04T15:43:30+00:00",
+      "mode": "live",
+      "connected": true,
+      "signal_dbm": -55,
+      "signal_mode": null,
+      "gateway_ms": 3.1,
+      "gateway_loss_pct": 0.0,
+      "internet_ms": null,
+      "dns_ms": null,
+      "rx_bps": null,
+      "tx_bps": null,
+      "iface_type": "wifi",
+      "probed": true
+    },
+    {
+      "timestamp": "2025-12-04T15:44:00+00:00",
+      "mode": "live",
+      "connected": true,
+      "signal_dbm": -55,
+      "signal_mode": null,
+      "gateway_ms": 3.1,
+      "gateway_loss_pct": 0.0,
+      "internet_ms": 21.0,
+      "dns_ms": 14.0,
+      "rx_bps": null,
+      "tx_bps": null,
+      "iface_type": "wifi",
+      "probed": true
+    },
+    {
+      "timestamp": "2025-12-04T15:44:30+00:00",
+      "mode": "live",
+      "connected": true,
+      "signal_dbm": -55,
+      "signal_mode": null,
+      "gateway_ms": 3.1,
+      "gateway_loss_pct": 0.0,
+      "internet_ms": 21.0,
+      "dns_ms": 14.0,
+      "rx_bps": null,
+      "tx_bps": null,
+      "iface_type": "wifi",
+      "probed": true
+    },
+    {
+      "timestamp": "2025-12-04T15:45:00+00:00",
+      "mode": "live",
+      "connected": true,
+      "signal_dbm": -55,
+      "signal_mode": null,
+      "gateway_ms": 3.1,
+      "gateway_loss_pct": 0.0,
+      "internet_ms": 21.0,
+      "dns_ms": 14.0,
+      "rx_bps": null,
+      "tx_bps": null,
+      "iface_type": "wifi",
+      "probed": true
+    },
+    {
+      "timestamp": "2025-12-04T15:45:30+00:00",
+      "mode": "live",
+      "connected": true,
+      "signal_dbm": -55,
+      "signal_mode": null,
+      "gateway_ms": 3.1,
+      "gateway_loss_pct": 0.0,
+      "internet_ms": 21.0,
+      "dns_ms": 14.0,
+      "rx_bps": null,
+      "tx_bps": null,
+      "iface_type": "wifi",
+      "probed": true
+    },
+    {
+      "timestamp": "2025-12-04T15:46:00+00:00",
+      "mode": "live",
+      "connected": true,
+      "signal_dbm": -55,
+      "signal_mode": null,
+      "gateway_ms": 3.1,
+      "gateway_loss_pct": 0.0,
+      "internet_ms": 21.0,
+      "dns_ms": 14.0,
+      "rx_bps": null,
+      "tx_bps": null,
+      "iface_type": "wifi",
+      "probed": true
+    },
+    {
+      "timestamp": "2025-12-04T15:46:30+00:00",
+      "mode": "live",
+      "connected": true,
+      "signal_dbm": -55,
+      "signal_mode": null,
+      "gateway_ms": 3.1,
+      "gateway_loss_pct": 0.0,
+      "internet_ms": 21.0,
+      "dns_ms": 14.0,
+      "rx_bps": null,
+      "tx_bps": null,
+      "iface_type": "wifi",
+      "probed": true
+    }
+  ],
+  "events": [],
+  "measurement_window": {
+    "from": "2025-12-04T15:38:00+00:00",
+    "to": "2025-12-04T15:47:00+00:00",
+    "pre_s": 120,
+    "post_s": 120
+  },
+  "redaction": {
+    "applied": true,
+    "policy": "standard: identifiers removed, measurements kept",
+    "removed_fields": [
+      "affected_interfaces.name"
+    ]
+  },
+  "exported_at": "2025-12-04T15:50:00+00:00"
+}

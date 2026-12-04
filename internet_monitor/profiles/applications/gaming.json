@@ -1,0 +1,33 @@
+{
+  "id": "gaming",
+  "name": "Online gaming",
+  "category": "gaming",
+  "description": "Latency and jitter targets for real-time games, measured to anycast endpoints.",
+  "endpoints": [
+    {
+      "host": "1.1.1.1",
+      "protocol": "tcp",
+      "label": "Cloudflare 1.1.1.1",
+      "port": 443,
+      "required": true
+    },
+    {
+      "host": "8.8.8.8",
+      "protocol": "tcp",
+      "label": "Google 8.8.8.8",
+      "port": 443,
+      "required": true
+    }
+  ],
+  "expectations": {
+    "latency_good_ms": 40,
+    "latency_max_ms": 120,
+    "jitter_good_ms": 10,
+    "jitter_max_ms": 40,
+    "loss_max_pct": 10
+  },
+  "limitations": [
+    "Game servers use UDP and are in different places for every game; this is a proxy measurement."
+  ],
+  "schema_version": "1.0"
+}

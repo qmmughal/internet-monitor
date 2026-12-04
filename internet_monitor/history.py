@@ -1,7 +1,9 @@
-"""In-memory measurement history, statistics, anomaly detection and alerts.
+"""Measurement history, statistics, anomaly detection and alerts.
 
-There is deliberately no database: history lives in a bounded ring buffer in
-the ``serve`` process and is lost on restart (export it with CSV/JSON).
+Recent history lives in a bounded ring buffer in the ``serve`` process. When a
+``storage.Store`` is attached (the default since 2.0) every sample, event,
+alert and monitoring gap is also written to SQLite, and the last day is
+reloaded on start. Without a store, history is lost on restart as in 1.x.
 
 Anomaly detection is rule-based and explainable. Every anomaly names the rule,
 the observed value, the baseline it was compared with, and how many samples
@@ -50,6 +52,9 @@ class Sample:
     iface_type: Optional[str] = None
     rx_bps: Optional[float] = None    # bytes/second received on the primary interface
     tx_bps: Optional[float] = None
+    probed: Optional[bool] = None     # True when router/internet/DNS probes ran in this sample
+    link_mbps: Optional[float] = None  # adapter link speed reported by the OS, if any
+    captive: Optional[bool] = None    # True: a sign-in page intercepted the check; None: not checked
 
     def to_dict(self) -> dict:
         d = asdict(self)
@@ -122,6 +127,18 @@ class AlertManager:
         self._last: Dict[str, float] = {}
         self._lock = threading.Lock()
         self.on_alert = on_alert
+        self.store = None
+
+    def attach(self, store) -> None:
+        """Persist alerts in ``store`` and reload the ones already there."""
+        self.store = store
+        saved = store.alerts(limit=self._alerts.maxlen or 500)
+        with self._lock:
+            for a in saved:
+                self._alerts.append(Alert(a["id"], a["ts"], a["type"], a["severity"], a["title"], a["detail"],
+                                          a["evidence"], a["simulated"], a["acknowledged"]))
+            last_id = max((a.id for a in self._alerts), default=0)
+            self._ids = itertools.count(last_id + 1)
 
     def raise_alert(self, key: str, type_: str, severity: str, title: str, detail: str,
                     evidence: List[str], simulated: bool, now: float, cooldown_s: float = 300) -> Optional[Alert]:
@@ -131,6 +148,8 @@ class AlertManager:
             self._last[key] = now
             alert = Alert(next(self._ids), now, type_, severity, title, detail, evidence, simulated)
             self._alerts.append(alert)
+        if self.store is not None:
+            self.store.add_alert(asdict(alert))
         if self.on_alert:
             try:
                 self.on_alert(alert)
@@ -147,6 +166,8 @@ class AlertManager:
             for a in self._alerts:
                 if a.id == alert_id:
                     a.acknowledged = True
+                    if self.store is not None:
+                        self.store.ack_alert(alert_id)
                     return True
         return False
 
@@ -154,13 +175,15 @@ class AlertManager:
         with self._lock:
             self._alerts.clear()
             self._last.clear()
+        if self.store is not None:
+            self.store.clear_alerts()
 
 
 class History:
     """Thread-safe ring buffer of samples plus derived events and alerts."""
 
     def __init__(self, max_samples: int = 8640, thresholds: Optional[dict] = None,
-                 alerts: Optional[AlertManager] = None) -> None:
+                 alerts: Optional[AlertManager] = None, store=None) -> None:
         from .config import DEFAULTS
 
         self.samples: Deque[Sample] = deque(maxlen=max(10, max_samples))
@@ -168,6 +191,59 @@ class History:
         self.th = dict(DEFAULTS["thresholds"], **(thresholds or {}))
         self.alerts = alerts or AlertManager()
         self._lock = threading.Lock()
+        self.store = None
+        if store is not None:
+            self.attach(store)
+
+    # ── persistence ─────────────────────────────────────────────
+    def attach(self, store, reload_s: float = 86400, now: Optional[float] = None) -> int:
+        """Persist to ``store`` from now on and reload the last ``reload_s`` seconds. Returns samples loaded."""
+        now = now or time.time()
+        self.store = store
+        rows = store.samples(now - reload_s, limit=self.samples.maxlen or 8640)
+        evs = store.events(now - reload_s)
+        with self._lock:
+            for r in rows[-(self.samples.maxlen or len(rows)):]:
+                self.samples.append(Sample(**{k: r.get(k) for k in Sample.__dataclass_fields__}))
+            for e in evs[-(self.events.maxlen or len(evs)):]:
+                self.events.append(Event(e["ts"], e["type"], e["detail"] or "", e["data"] or {}))
+        self.alerts.attach(store)
+        return len(rows)
+
+    def _event(self, e: Event) -> None:
+        self.events.append(e)
+        if self.store is not None:
+            self.store.add_event(e.ts, e.type, e.detail, e.data)
+
+    def add_route_change(self, ts: float, old_gw: str, new_gw: str, iface: Optional[str]) -> None:
+        """The default gateway changed (new router, VPN taking the default route, failover)."""
+        with self._lock:
+            self._event(Event(ts, "routing_change", f"Default gateway changed {old_gw} → {new_gw}",
+                              {"from": old_gw, "to": new_gw, "iface": iface}))
+
+    def add_gap(self, start: float, end: float, reason: str) -> None:
+        """Record a monitoring gap (sleep, shutdown, stopped collector). Gaps are never outages."""
+        with self._lock:
+            self._event(Event(end, "monitoring_gap", f"No measurements for {round(end - start)} s ({reason})",
+                              {"start": start, "end": end, "reason": reason}))
+        if self.store is not None:
+            self.store.add_gap(start, end, reason)
+
+    def gaps(self, since: float, until: Optional[float] = None) -> List[dict]:
+        if self.store is not None:
+            return self.store.gaps(since, until)
+        return [dict(e.data, kind="gap") for e in self.event_list(None)
+                if e.type == "monitoring_gap" and e.data.get("end", 0) >= since
+                and e.data.get("start", 0) <= (until or 1e18)]
+
+    def between(self, since: float, until: Optional[float] = None) -> List[Sample]:
+        """Samples in a time range, from disk when the range is older than memory holds."""
+        with self._lock:
+            oldest = self.samples[0].ts if self.samples else None
+        if self.store is None or (oldest is not None and oldest <= since):
+            return [s for s in self.window(None) if s.ts >= since and (until is None or s.ts <= until)]
+        rows = self.store.samples(since, until)
+        return [Sample(**{k: r.get(k) for k in Sample.__dataclass_fields__}) for r in rows]
 
     # ── recording ───────────────────────────────────────────────
     def add(self, s: Sample) -> List[dict]:
@@ -175,6 +251,8 @@ class History:
         with self._lock:
             prev = self.samples[-1] if self.samples else None
             self.samples.append(s)
+            if self.store is not None:
+                self.store.add_sample(asdict(s))
             self._track_events(prev, s)
             history = list(self.samples)
             recent_events = [e for e in self.events if s.ts - e.ts <= 3600]
@@ -191,17 +269,22 @@ class History:
         if prev is None:
             return
         if prev.connected and not s.connected:
-            self.events.append(Event(s.ts, "disconnect", f"Wi-Fi disconnected ({s.error or 'no connection'})",
+            self._event(Event(s.ts, "disconnect", f"Wi-Fi disconnected ({s.error or 'no connection'})",
                                      {"ssid": prev.ssid, "bssid": prev.bssid}))
         elif not prev.connected and s.connected:
-            self.events.append(Event(s.ts, "reconnect", f"Wi-Fi connected to {s.ssid or 'network'}",
+            self._event(Event(s.ts, "reconnect", f"Wi-Fi connected to {s.ssid or 'network'}",
                                      {"ssid": s.ssid, "bssid": s.bssid}))
-        elif prev.connected and s.connected:
+        if prev.iface and s.iface and prev.iface != s.iface:
+            self._event(Event(s.ts, "interface_change",
+                              f"Active connection changed {prev.iface} ({prev.iface_type}) → {s.iface} ({s.iface_type})",
+                              {"from": prev.iface, "from_type": prev.iface_type, "to": s.iface,
+                               "to_type": s.iface_type}))
+        if prev.connected and s.connected:
             if prev.ssid != s.ssid and prev.ssid and s.ssid:
-                self.events.append(Event(s.ts, "network_change", f"Switched network {prev.ssid} → {s.ssid}",
+                self._event(Event(s.ts, "network_change", f"Switched network {prev.ssid} → {s.ssid}",
                                          {"from_ssid": prev.ssid, "to_ssid": s.ssid}))
             elif prev.bssid and s.bssid and prev.bssid != s.bssid:
-                self.events.append(Event(
+                self._event(Event(
                     s.ts, "roam", f"Roamed to another access point ({prev.bssid} → {s.bssid})",
                     {"ssid": s.ssid, "from_bssid": prev.bssid, "to_bssid": s.bssid,
                      "from_signal": prev.signal_dbm, "to_signal": s.signal_dbm,
@@ -255,6 +338,8 @@ class History:
             self.samples.clear()
             self.events.clear()
         self.alerts.clear()
+        if self.store is not None:
+            self.store.clear_history()
 
     def to_csv(self) -> str:
         buf = io.StringIO()

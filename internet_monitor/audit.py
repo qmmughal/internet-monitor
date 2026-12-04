@@ -9,9 +9,13 @@ What is checked (each part degrades to "unavailable" rather than failing):
 * **Attacks & spoofing** – router MAC changes, one MAC answering for several
   addresses (ARP spoofing signs), look-alike Wi-Fi networks (evil twin), DNS
   answers for names that do not exist (DNS redirection).
-* **Internet exposure** – UPnP on the router and the port forwards it reports
-  (each one is reachable from the internet), the router's external address
-  (public, double NAT or carrier-grade NAT).
+* **Internet exposure** – UPnP on the router and the port forwards it reports,
+  and the router's external address (public, double NAT or carrier-grade NAT).
+  A configured forward is *not* proof that the port is reachable from the
+  internet: each forward carries ``exposure`` = ``potential`` (public address:
+  reachable if something listens and nothing upstream filters it), ``unlikely``
+  (carrier-grade NAT), ``upstream`` (double NAT) or ``unknown``. Nothing here
+  tests reachability from outside, so ``verified`` is never claimed.
 * **Devices on your network** – risky services found by device identification
   (Telnet, FTP, unencrypted router admin, remote desktop, cameras, MQTT).
 * **This computer** – firewall state and services listening on the network.
@@ -418,9 +422,16 @@ def run_audit(wifi_iface=None, access_points: Optional[list] = None, device_scan
             ["If no game console or app needs it, turn UPnP off in the router's admin page "
              f"(usually http://{gateway or '192.168.1.1'} → Advanced / NAT / UPnP).",
              "Review the port forwards below and remove the ones you do not recognise."]))
-        reach = "reachable from the internet" if kind in (None, "public") else \
-            "would be reachable from the internet, but your connection is behind carrier-grade NAT" if kind == "cgnat" \
-            else "forwarded to an upstream router (double NAT)"
+        exposure, reach = {
+            "public": ("potential", "configured on the router, which has a public address: potentially reachable "
+                                    "from the internet if a program is listening and nothing upstream filters it "
+                                    "(not tested from outside)"),
+            "cgnat": ("unlikely", "configured, but your connection is behind carrier-grade NAT, so it is normally not "
+                                  "reachable from the internet"),
+            "double_nat": ("upstream", "forwarded only to an upstream router (double NAT); reachable from the internet "
+                                       "only if that router forwards it too"),
+        }.get(kind, ("unknown", "configured on the router; whether it is reachable from the internet is unknown "
+                                "(the router did not report its external address)"))
         for m in maps:
             target = m.get("internal_client") or "?"
             risky = RISKY_PORTS.get(m.get("internal_port") or m["external_port"])
@@ -434,14 +445,15 @@ def run_audit(wifi_iface=None, access_points: Optional[list] = None, device_scan
                 [f"Internet port {m['external_port']} → {target}:{m.get('internal_port')} ({m['protocol']})",
                  f"Opened by: {m.get('description') or 'unnamed program'}"
                  + (f" · expires in {m['lease_s'] // 60} min" if m.get("lease_s") else " · permanent"),
-                 f"This port is {reach}."] + ([f"Service: {risky[1]}"] if risky else []),
-                "Anything listening on that port can be attacked directly from the internet.",
+                 f"This forward is {reach}."] + ([f"Service: {risky[1]}"] if risky else []),
+                "If a program is listening on that port, it can be attacked directly from the internet.",
                 ["Remove the forward below if you do not know what opened it.",
                  f"Then find the program on {target} that requested it (its name: '{m.get('description') or '?'}') "
                  "and turn off its UPnP / port-forwarding option.",
                  "Turn off UPnP on the router so it cannot be reopened silently."],
                 action={"type": "upnp_delete", "label": "Remove this port forward",
                         "mapping": {k: m[k] for k in ("remote_host", "external_port", "protocol")}}))
+            findings[-1]["exposure"] = exposure
     else:
         findings.append(_finding("upnp:off", "exposure", "ok", "UPnP port forwarding not detected",
                                  [upnp.get("note") or "No router answered UPnP discovery."],
@@ -460,7 +472,8 @@ def run_audit(wifi_iface=None, access_points: Optional[list] = None, device_scan
     elif kind == "public":
         findings.append(_finding("nat:public", "exposure", "info", "Your router has a public internet address",
                                  [f"External address {ext}."],
-                                 "Any port forward on the router is reachable by anyone on the internet.",
+                                 "A port forward on the router can be reached from the internet if a program "
+                                 "listens on it and your ISP does not filter it.",
                                  ["Keep port forwards to the minimum and turn off remote (WAN) administration "
                                   "in the router settings."]))
 

@@ -1,4 +1,7 @@
-"""User configuration and small local state files (JSON, no database).
+"""User configuration and small local state files (JSON).
+
+Measurements, incidents and repairs live in a SQLite file next to these files
+(see ``storage.py``); this module holds settings only.
 
 Location: ``$INTERNET_MONITOR_HOME`` if set, else ``%APPDATA%\\internet-monitor`` on
 Windows and ``~/.config/internet-monitor`` elsewhere.
@@ -21,7 +24,27 @@ DEFAULTS: Dict[str, Any] = {
     "collector": {
         "interval_s": 10,          # signal sampling interval for `serve`
         "latency_every": 3,        # gateway/internet latency every N samples
-        "retention_samples": 8640,  # ~24 h at 10 s; in memory only
+        "retention_samples": 8640,  # ~24 h at 10 s kept in memory (all of it is also stored on disk)
+        "gap_factor": 3.0,          # a pause longer than this × interval is a monitoring gap, not an outage
+        "battery_factor": 2.0,      # on battery power sample this many times less often (1 = never slow down)
+    },
+    "storage": {
+        "enabled": True,            # SQLite history; False = memory only (the 1.x behaviour)
+        "path": None,               # default: <config folder>/internet-monitor.db
+        "max_mb": 500,
+        "retention_days": {"raw": 7, "minute": 30, "hour": 180, "day": 365, "records": 365},
+    },
+    "incidents": {
+        "open_after": 2,            # consecutive bad samples before an incident opens
+        "close_after": 3,           # consecutive good samples before it is marked recovered
+        "resolve_after_s": 300,     # recovered this long without relapse = resolved
+        "pre_window_s": 300,        # evidence kept from before the start…
+        "post_window_s": 300,       # …and after the end
+        "high_latency_ms": 150,
+        "high_dns_ms": 500,
+        "packet_loss_pct": 10,
+        "weak_signal_dbm": -78,
+        "saturation_fraction": 0.85,  # of link speed, when the adapter reports one
     },
     "thresholds": {
         "weak_signal_dbm": -75,

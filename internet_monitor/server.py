@@ -11,7 +11,10 @@ Security model
   absent or loopback Origin, and a JSON body of at most 16 KB. Long-running
   actions (diagnostics, speed test, device sweep) allow one run at a time.
 * No request value is ever passed to an OS command; inputs are validated.
-* Nothing changes system, router, DNS or firewall settings.
+* Nothing changes system, router, DNS or firewall settings, except a repair
+  from the fixed catalog in ``repairs.py`` that the user prepared and then
+  confirmed (two requests, single-use token), or removing a UPnP forward the
+  user picked from the security check.
 """
 
 from __future__ import annotations
@@ -21,6 +24,7 @@ import json
 import mimetypes
 import os
 import platform
+import re
 import threading
 import time
 from dataclasses import dataclass
@@ -29,7 +33,9 @@ from pathlib import Path
 from typing import Callable, Dict, Optional, Tuple
 from urllib.parse import parse_qs, unquote
 
-from . import __version__, ai, apps, audit, channels, config, devices, metrics, netinfo, standards, survey
+from . import __version__, ai, apps, audit, channels, config, devices, metrics, netinfo, oiif, reports, standards, survey
+from . import incidents as incidents_mod
+from . import readiness, repairs
 from .traffic import InterfaceSampler
 from . import speedtest as speedtest_mod
 from .diagnostics import Probes, run_diagnostics
@@ -49,9 +55,11 @@ def _find_static_root() -> Path:
 STATIC_ROOT = _find_static_root()
 API_HEADER = "X-Internet-Monitor"
 MAX_POST_BODY = 16 * 1024
+# Everything the dashboard needs is served locally (ADR-005), so it loads with the internet down.
+# connect-src allows www.cloudflare.com only for the optional in-browser latency test.
 CSP = (
-    "default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; "
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; "
+    "default-src 'self'; script-src 'self'; "
+    "style-src 'self' 'unsafe-inline'; font-src 'self'; "
     "img-src 'self' data:; connect-src 'self' https://www.cloudflare.com; frame-ancestors 'none'; base-uri 'none'"
 )
 
@@ -111,7 +119,8 @@ class App:
     def __init__(self, demo: bool = False, provider=None, route_fn=None, diagnostics_fn=None,
                  history: Optional[History] = None, collector=None, cfg: Optional[dict] = None,
                  speedtest_fn=None, discover_fn=None, ai_provider=None, traffic=None, usage_fn=None,
-                 connections_fn=None, rate_tracker=None, audit_fn=None, upnp_fn=None) -> None:
+                 connections_fn=None, rate_tracker=None, audit_fn=None, upnp_fn=None, store=None,
+                 engine=None) -> None:
         self.demo = demo
         self.cfg = cfg or config.load()
         self.provider = provider or get_provider(demo=demo)
@@ -143,6 +152,16 @@ class App:
         if self.rate_tracker is None and platform.system() == "Windows" and usage_fn is None:
             self.rate_tracker = apps.AppRateTracker()
         self.locks["apps"] = threading.Lock()
+        self.store = store
+        if store is not None and self.history.store is None:
+            self.history.attach(store)
+        self.locks["readiness"] = threading.Lock()
+        self.locks["repairs"] = threading.Lock()
+        self.last_readiness: Optional[dict] = None
+        self.repairs = repairs.RepairManager(store=store, context_fn=self._repair_context)
+        self.engine = engine or incidents_mod.IncidentEngine(
+            dict(self.cfg["incidents"], interval_s=self.cfg["collector"]["interval_s"]), store=store,
+            history=self.history, alerts=self.history.alerts)
 
     # ── helpers ─────────────────────────────────────────────────
     def _wifi(self) -> ProviderResult:
@@ -186,6 +205,10 @@ class App:
         if self.demo:
             return {"mode": SIMULATED, "error": "live speed is not simulated in demo mode", "interfaces": []}
         return self.meter.sample(min_interval=0.5)
+
+    def _repair_context(self) -> dict:
+        t = self._traffic() if not self.demo else {}
+        return {"iface": t.get("primary"), "iface_type": t.get("primary_type")}
 
     def _app_usage(self, window: int) -> dict:
         if self.demo:
@@ -283,9 +306,80 @@ class App:
         if path == "/api/v1/history":
             window = _int_param(q, "window", None, 10, 7 * 86400)
             limit = _int_param(q, "limit", 1000, 1, 10000)
-            data = self.history.window(window)[-limit:]
+            data = (self.history.between(time.time() - window) if window else self.history.window(None))[-limit:]
             return 200, {"samples": [s.to_dict() for s in data], "count": len(data),
-                         "storage": "memory (lost when the server stops)"}
+                         "storage": "sqlite (kept on disk)" if self.store is not None
+                         else "memory (lost when the server stops)"}
+        if path == "/api/v1/history/aggregates":
+            if self.store is None:
+                return 404, {"error": "aggregates need persistent storage (disabled or demo mode)"}
+            tier = (q.get("tier") or ["hour"])[0]
+            window = _int_param(q, "window", 7 * 86400, 60, 400 * 86400)
+            return 200, {"tier": tier, "buckets": self.store.aggregates(tier, time.time() - window)}
+        if path == "/api/v1/coverage":
+            window = _int_param(q, "window", 86400, 60, 400 * 86400)
+            return 200, {"gaps": self.history.gaps(time.time() - window),
+                         "note": "Gaps are periods without measurements (sleep, shutdown). They are neither "
+                                 "uptime nor downtime."}
+        if path == "/api/v1/storage":
+            if self.store is None:
+                return 200, {"enabled": False, "reason": "demo mode" if self.demo else "storage disabled or not "
+                                                                                     "started by this process"}
+            return 200, dict(self.store.status(), enabled=True)
+        if path == "/api/v1/health":
+            active = self.engine.active()
+            return 200, {"timestamp": utc_now(), "version": __version__, "demo": self.demo,
+                         "active_incidents": [{k: i[k] for k in ("incident_id", "classification", "title", "state",
+                                                                   "severity", "started_at")} for i in active],
+                         "status": "degraded" if active else "ok",
+                         "collector": self.collector.status() if self.collector else {"running": False},
+                         "storage": self.store is not None}
+        if path == "/api/v1/applications/profiles":
+            profs = readiness.load_profiles()
+            return 200, {"profiles": [p for p in profs.values() if not p.get("invalid")],
+                         "invalid": [p for p in profs.values() if p.get("invalid")],
+                         "custom_folder": str(readiness.user_dir())}
+        if path == "/api/v1/applications/readiness":
+            if self.last_readiness is None:
+                return 404, {"error": "no readiness check yet; POST to this endpoint to run one"}
+            return 200, self.last_readiness
+        if path == "/api/v1/applications/readiness/history":
+            if self.store is None:
+                return 404, {"error": "readiness history needs persistent storage"}
+            window = _int_param(q, "window", 7 * 86400, 60, 400 * 86400)
+            prof = (q.get("profile") or [None])[0]
+            return 200, {"history": self.store.readiness_history(prof, time.time() - window)}
+        if path == "/api/v1/repairs":
+            kind = (q.get("for") or [None])[0]
+            return 200, {"platform": platform.system(), "repairs": self.repairs.catalog(kind),
+                         "note": "Repairs run only after you prepare and confirm them. Guided repairs are steps "
+                                 "for you to follow; the app then measures whether they helped."}
+        if path == "/api/v1/repairs/history":
+            return 200, {"attempts": self.repairs.history(_int_param(q, "limit", 50, 1, 500))}
+        if path == "/api/v1/incidents":
+            window = _int_param(q, "window", 30 * 86400, 60, 400 * 86400)
+            limit = _int_param(q, "limit", 100, 1, 1000)
+            kind = (q.get("kind") or [None])[0]
+            if kind is not None and kind not in incidents_mod.KINDS:
+                raise ValueError(f"'kind' must be one of {', '.join(incidents_mod.KINDS)}")
+            items = self.engine.list(time.time() - window, limit, kind)
+            return 200, {"incidents": items, "count": len(items), "active": len(self.engine.active()),
+                         "persistent": self.store is not None}
+        m = re.fullmatch(r"/api/v1/incidents/([0-9a-fA-F-]{8,64})(/timeline|/export)?", path)
+        if m:
+            inc = self.engine.get(m.group(1))
+            if inc is None:
+                return 404, {"error": "no such incident"}
+            ic = self.cfg["incidents"]
+            if m.group(2) == "/timeline":
+                return 200, incidents_mod.timeline(inc, self.history, ic["pre_window_s"], ic["post_window_s"])
+            if m.group(2) == "/export":
+                fmt = (q.get("format") or ["json"])[0]
+                redacted = (q.get("redact") or ["1"])[0] != "0"
+                doc = oiif.build(inc, self.history, ic["pre_window_s"], ic["post_window_s"], redacted=redacted)
+                body, ctype, ext = reports.render(doc, fmt)
+                return 200, Raw(body, ctype, f"incident_{inc['incident_id'][:8]}.{ext}")
+            return 200, inc
         if path == "/api/v1/history/stats":
             window = _int_param(q, "window", 3600, 10, 7 * 86400)
             return 200, {"stats": self.history.stats(window), "baseline": self.history.baseline(),
@@ -359,6 +453,8 @@ class App:
                     detail=f.get("why") or f["title"], evidence=f["evidence"][:4], simulated=False, now=now,
                     cooldown_s=6 * 3600)
         self.last_audit = report
+        if self.store is not None:
+            self.store.add_security_run(time.time(), report)
         return 200, report
 
     def _cached_devices(self) -> list:
@@ -424,6 +520,8 @@ class App:
                         + (["uses a randomized MAC address"] if d.get("randomized_mac") else []),
                         simulated=False, now=time.time(), cooldown_s=0)
                 self.last_devices = result
+                if self.store is not None:
+                    self.store.add_device_scan(time.time(), result)
                 return 200, result
             return self._exclusive("devices", run_devices)
 
@@ -478,8 +576,18 @@ class App:
             def run_fix():
                 st = self._upnp_state
                 res = audit.upnp_delete(st["control_url"], st["service_type"], mapping)
+                outcome = "not verified"
                 if res.get("ok"):
                     self._run_audit()
+                    still = [f["action"]["mapping"] for f in (self.last_audit or {}).get("findings", [])
+                             if (f.get("action") or {}).get("type") == "upnp_delete"]
+                    # The router's own list is the evidence: the forward is gone, or it is not.
+                    outcome = "improved" if mapping not in still else "no change"
+                    res["verified"] = outcome == "improved"
+                desc = f"{mapping.get('protocol', '')} port {mapping.get('external_port', '')}"
+                self.repairs.record_external("remove_upnp_forward", bool(res.get("ok")),
+                                            {"ok": bool(res.get("ok")), "error": res.get("error")}, outcome,
+                                            f"Removed from Security Center: {desc}")
                 return (200 if res.get("ok") else 502), res
             return self._exclusive("security", run_fix)
 
@@ -500,6 +608,50 @@ class App:
         if path == "/api/v1/history/clear":
             self.history.clear()
             return 200, {"ok": True}
+
+        if path == "/api/v1/applications/readiness":
+            if self.demo:
+                return 400, {"error": "readiness checks use real measurements and are disabled in demo mode"}
+            ids = b.get("profiles")
+            if ids is not None and (not isinstance(ids, list) or not all(isinstance(i, str) for i in ids)
+                                    or len(ids) > 50):
+                raise ValueError("'profiles' must be a list of profile ids")
+
+            def run_ready():
+                try:
+                    self.last_readiness = readiness.check(ids or None, store=self.store)
+                except readiness.ProfileError as exc:
+                    return 400, {"error": str(exc)}
+                return 200, self.last_readiness
+            return self._exclusive("readiness", run_ready)
+
+        if path.startswith("/api/v1/repairs/"):
+            if self.demo:
+                return 400, {"error": "repairs are disabled in demo mode"}
+            action = path.rsplit("/", 1)[-1]
+            try:
+                if action == "prepare":
+                    rid, iid = b.get("repair_id"), b.get("incident_id")
+                    if not isinstance(rid, str) or (iid is not None and not isinstance(iid, str)):
+                        raise ValueError("'repair_id' must be a string")
+                    return self._exclusive("repairs", lambda: (200, self.repairs.prepare(rid, iid)))
+                attempt = b.get("attempt_id")
+                if not isinstance(attempt, str):
+                    raise ValueError("'attempt_id' must be a string")
+                if action == "execute":
+                    return self._exclusive("repairs", lambda: (200, self.repairs.execute(
+                        attempt, b.get("token"), b.get("confirm"))))
+                if action == "verify":
+                    return self._exclusive("repairs", lambda: (200, self.repairs.verify(attempt)))
+                if action == "rollback":
+                    return self._exclusive("repairs", lambda: (200, self.repairs.rollback(attempt)))
+            except PermissionError as exc:
+                return 403, {"error": str(exc)}
+            except KeyError:
+                return 404, {"error": "no such repair attempt"}
+            except repairs.RepairError as exc:
+                return 409, {"error": str(exc)}
+            return 404, {"error": "not found"}
 
         if path == "/api/v1/survey/points":
             label = b.get("label")
@@ -626,6 +778,20 @@ def make_handler(app: App, allow_remote: bool, static_root: Path = STATIC_ROOT):
     return Handler
 
 
+def _graceful_sigterm() -> None:
+    """Service managers stop us with SIGTERM: treat it like Ctrl+C so the database is closed cleanly."""
+    import signal
+
+    def handler(signum, frame):
+        raise KeyboardInterrupt
+
+    if threading.current_thread() is threading.main_thread() and hasattr(signal, "SIGTERM"):
+        try:
+            signal.signal(signal.SIGTERM, handler)
+        except (ValueError, OSError):
+            pass
+
+
 def serve(host: str = "127.0.0.1", port: int = 8765, demo: bool = False, allow_remote: bool = False,
           collect: bool = True, interval_s: Optional[float] = None, mqtt: bool = False) -> int:
     from .collector import Collector
@@ -635,13 +801,33 @@ def serve(host: str = "127.0.0.1", port: int = 8765, demo: bool = False, allow_r
         return 2
     mimetypes.add_type("application/javascript", ".js")
     cfg = config.load()
-    app = App(demo=demo, cfg=cfg)
+    store = None
+    if cfg["storage"]["enabled"] and not demo:  # simulated data is never written to disk
+        from .storage import Store
+
+        try:
+            store = Store(cfg["storage"]["path"] or None, retention_days=cfg["storage"]["retention_days"],
+                          max_mb=cfg["storage"]["max_mb"])
+        except Exception as exc:
+            print(f"Storage disabled: cannot open the database ({exc}). History is kept in memory only.")
+            store = None
+    app = App(demo=demo, cfg=cfg, store=store)
+    if store is not None and store.recovered:
+        print(f"Storage: {store.recovered}")
     collector = None
     publisher = None
     if collect:
         collector = Collector(app.provider, app.history, interval_s=interval_s or cfg["collector"]["interval_s"],
-                              latency_every=cfg["collector"]["latency_every"], demo=demo)
+                              latency_every=cfg["collector"]["latency_every"], demo=demo,
+                              gap_factor=cfg["collector"]["gap_factor"],
+                              battery_factor=cfg["collector"].get("battery_factor", 1.0))
         app.collector = collector
+        app.engine.th["interval_s"] = collector.interval_s
+        collector.listeners.append(app.engine.on_sample)
+        collector.gap_listeners.append(app.engine.on_gap)
+        last = app.history.window(None)
+        if last and time.time() - last[-1].ts > collector.interval_s * collector.gap_factor:
+            collector.note_gap(last[-1].ts, time.time(), "the monitor was not running")
         if mqtt:
             from .mqtt import MqttPublisher
 
@@ -663,8 +849,10 @@ def serve(host: str = "127.0.0.1", port: int = 8765, demo: bool = False, allow_r
         print(f"Warning: dashboard files not found at {STATIC_ROOT}; only the API is available. "
               "Reinstall with `pip install .` from the project folder.")
     if collector:
-        print(f"History: sampling every {collector.interval_s:g} s, kept in memory only (lost on exit)")
+        where = f"saved to {store.path}" if store is not None else "kept in memory only (lost on exit)"
+        print(f"History: sampling every {collector.interval_s:g} s, {where}")
     print("Press Ctrl+C to stop.")
+    _graceful_sigterm()
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:
@@ -675,4 +863,6 @@ def serve(host: str = "127.0.0.1", port: int = 8765, demo: bool = False, allow_r
         if publisher:
             publisher.stop()
         httpd.server_close()
+        if store is not None:
+            store.close()
     return 0

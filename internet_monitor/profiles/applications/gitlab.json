@@ -1,0 +1,32 @@
+{
+  "id": "gitlab",
+  "name": "GitLab.com",
+  "category": "developer",
+  "description": "GitLab.com web and git-over-SSH reachability.",
+  "endpoints": [
+    {
+      "host": "gitlab.com",
+      "label": "gitlab.com",
+      "port": 443,
+      "protocol": "https",
+      "required": true
+    },
+    {
+      "host": "gitlab.com",
+      "port": 22,
+      "protocol": "tcp",
+      "label": "git over SSH (port 22)",
+      "required": false
+    }
+  ],
+  "expectations": {
+    "latency_good_ms": 150,
+    "latency_max_ms": 600,
+    "loss_max_pct": 50
+  },
+  "limitations": [
+    "No sign-in is attempted; a reachable endpoint does not prove your account or organisation can use the service.",
+    "Self-hosted GitLab needs a custom profile."
+  ],
+  "schema_version": "1.0"
+}

@@ -64,3 +64,47 @@ Other files in the same directory (all plain JSON, safe to delete):
 | `oui.txt` | Optional IEEE OUI list you can add for vendor names |
 
 Environment variables: see [`.env.example`](../.env.example).
+
+## Storage (since 2.0)
+
+```json
+"storage": {
+  "enabled": true,
+  "path": null,
+  "max_mb": 500,
+  "retention_days": {"raw": 7, "minute": 30, "hour": 180, "day": 365, "records": 365}
+}
+```
+
+- `enabled`: `false` keeps history in memory only (the 1.x behaviour).
+- `path`: database file; default `<config folder>/internet-monitor.db`.
+- `max_mb`: when exceeded, the oldest raw samples and then minute summaries are deleted.
+- `retention_days.records`: incidents, events, gaps, repairs, readiness, security and device results.
+
+`collector.gap_factor` (default 3): a pause longer than this many sampling intervals is recorded as a monitoring
+gap (sleep, shutdown), never as an outage.
+
+`collector.battery_factor` (default 2): on battery power, sample this many times less often to save energy;
+`1` keeps the normal interval. The gap threshold uses the interval in use, so the slower sampling is not
+mistaken for gaps. Battery state comes from the OS through `psutil`; a computer without a battery is treated
+as on mains power.
+
+## Incidents (Network Black Box)
+
+```json
+"incidents": {
+  "open_after": 2, "close_after": 3, "resolve_after_s": 300,
+  "pre_window_s": 300, "post_window_s": 300,
+  "high_latency_ms": 150, "high_dns_ms": 500, "packet_loss_pct": 10,
+  "weak_signal_dbm": -78, "saturation_fraction": 0.85
+}
+```
+
+An incident opens after `open_after` consecutive bad samples and is marked recovered after `close_after` good
+ones; it becomes resolved after `resolve_after_s` without a relapse. Exports include `pre_window_s` before and
+`post_window_s` after the incident. The *Reset alert and incident thresholds* repair restores these defaults and
+can be undone.
+
+## Application profiles
+
+Custom profiles are JSON files in `<config folder>/profiles/applications/`. See [READINESS.md](READINESS.md).
