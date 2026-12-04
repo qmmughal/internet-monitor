@@ -9,8 +9,6 @@
   <meta property="og:description" content="Per-app bandwidth, Wi-Fi analyzer, device discovery, open ports &amp; UPnP exposure and connectivity diagnostics. Free and local-first." />
   <title>Internet Monitor — Open Source Network Analyzer</title>
   <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/style.css" />
   <script src="js/theme-init.js"></script>
 </head>
@@ -42,6 +40,22 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
         <span class="nav-label">Security</span>
         <span class="badge" id="security-badge" data-count="0">0</span>
+      </a>
+      <a href="#blackbox" class="nav-item" id="nav-blackbox" data-section="blackbox" title="Network Black Box">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M7 8h.01"/></svg>
+        <span class="nav-label">Black Box</span>
+      </a>
+      <a href="#readiness" class="nav-item" id="nav-readiness" data-section="readiness" title="Application Readiness">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M15 17l2 2 4-4"/></svg>
+        <span class="nav-label">App Readiness</span>
+      </a>
+      <a href="#repairs" class="nav-item" id="nav-repairs" data-section="repairs" title="Verified Repairs">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg>
+        <span class="nav-label">Verified Repairs</span>
+      </a>
+      <a href="#bandwidth" class="nav-item" id="nav-bandwidth" data-section="bandwidth" title="Live Speed">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 4v16M3 16l4 4 4-4"/><path d="M17 20V4M13 8l4-4 4 4"/></svg>
+        <span class="nav-label">Live Speed</span>
       </a>
       <a href="#speedtest" class="nav-item" id="nav-speedtest" data-section="speedtest" title="Speed Test">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
@@ -447,6 +461,180 @@
       </div>
     </section>
 
+    <!-- ── NETWORK BLACK BOX ──────────────────────────────────── -->
+    <section class="section hidden" id="section-blackbox">
+      <div class="section-header">
+        <h1>Network Black Box</h1>
+        <p>Every outage and slowdown is recorded with the measurements around it, so you can replay it, see what
+          was observed, and send a report to your ISP or IT support. Suspected causes are shown separately from facts.</p>
+      </div>
+      <div class="empty-state" id="bb-unavailable" hidden>
+        This page needs real measurements. Start <code>internet-monitor serve</code> and open
+        <code>http://127.0.0.1:8765</code>.
+      </div>
+      <div id="bb-content">
+        <div class="diag-result" id="bb-active"></div>
+        <div class="card mt-4">
+          <div class="card-header">
+            <span class="card-title">Incidents</span>
+            <div class="card-actions">
+              <label class="visually-hidden" for="bb-window">Period</label>
+              <select class="select-sm" id="bb-window">
+                <option value="86400">Last 24 h</option><option value="604800" selected>Last 7 days</option>
+                <option value="2592000">Last 30 days</option><option value="31536000">Last year</option>
+              </select>
+              <label class="visually-hidden" for="bb-kind">Kind</label>
+              <select class="select-sm" id="bb-kind"><option value="">All kinds</option><option value="internet_outage">Internet outage</option><option value="gateway_unreachable">Router unreachable</option><option value="wifi_disconnect">Wi-Fi disconnect</option><option value="dns_failure">DNS failure</option><option value="high_dns_latency">Slow DNS</option><option value="packet_loss">Packet loss</option><option value="high_latency">High latency</option><option value="weak_signal">Weak signal</option><option value="bandwidth_saturation">Connection full</option></select>
+              <button type="button" class="btn btn-outline btn-sm" id="btn-bb-refresh">Refresh</button>
+            </div>
+          </div>
+          <div class="table-wrapper">
+            <table class="data-table">
+              <thead><tr><th scope="col"><span class="visually-hidden">Compare</span></th><th scope="col">Started</th><th scope="col">Duration</th><th scope="col">Incident</th><th scope="col">State</th><th scope="col">Most likely cause</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+              <tbody id="bb-tbody"><tr><td colspan="7" class="empty-state">Loading…</td></tr></tbody>
+            </table>
+          </div>
+          <div class="small muted mt-2 card-note"><span id="bb-note"></span> Tick two or more incidents to compare them.
+            Times without measurements (sleep, shutdown) are shown as gaps, never as outages.</div>
+        </div>
+        <div class="card mt-4" id="bb-compare" hidden>
+          <div class="card-header"><span class="card-title">Comparison</span></div>
+          <div class="table-wrapper"><table class="data-table" id="bb-compare-table"></table></div>
+        </div>
+        <div class="card mt-4" id="bb-replay" hidden>
+          <div class="card-header"><span class="card-title" id="bb-replay-title">Replay</span></div>
+          <div class="chart-box chart-box-bw"><canvas id="bb-chart"></canvas></div>
+          <div id="bb-replay-body"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── APPLICATION READINESS ──────────────────────────────── -->
+    <section class="section hidden" id="section-readiness">
+      <div class="section-header">
+        <h1>Application Readiness</h1>
+        <p>Can Teams, Zoom, GitHub, PyPI, Docker and other services be reached from here, and how fast? Each check
+          tests the service's public endpoints (DNS, connection, secure handshake, web response). It does not sign in and does
+          not measure the application itself.</p>
+      </div>
+      <div class="empty-state" id="ar-unavailable" hidden>
+        This page needs real measurements. Start <code>internet-monitor serve</code> and open
+        <code>http://127.0.0.1:8765</code>.
+      </div>
+      <div id="ar-content">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title" id="ar-time">Not checked yet</span>
+            <button type="button" class="btn btn-primary btn-sm" id="btn-ar-run">Check now</button>
+          </div>
+          <div class="ready-grid" id="ar-results"><div class="empty-state">Press “Check now” (about 10 seconds, a few KB of traffic).</div></div>
+          <div class="small muted mt-2 card-note" id="ar-note"></div>
+          <div class="small muted card-note">Score = 100 × (0.60 reach + 0.25 latency + 0.10 jitter + 0.05 loss); open “How this was measured” on a card for the numbers.
+            Add your own profiles as JSON files (see docs/READINESS.md).</div>
+        </div>
+        <div class="card mt-2" id="ar-trend-card" hidden>
+          <div class="card-header">
+            <span class="card-title">Score over the last 7 days</span>
+            <label class="small">Profile <select id="ar-trend-profile" class="select-sm"></select></label>
+          </div>
+          <div class="chart-box chart-box-trend"><canvas id="ar-trend"></canvas></div>
+          <div class="small muted card-note">One point per check. Gaps mean no check was run, not a failure.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── VERIFIED REPAIRS ───────────────────────────────────── -->
+    <section class="section hidden" id="section-repairs">
+      <div class="section-header">
+        <h1>Verified Repairs</h1>
+        <p>Safe fixes from a fixed list. Nothing runs until you confirm it, and every repair is measured before and
+          after so you can see whether it actually helped.</p>
+      </div>
+      <div class="empty-state" id="rp-unavailable" hidden>
+        This page needs real measurements. Start <code>internet-monitor serve</code> and open
+        <code>http://127.0.0.1:8765</code>.
+      </div>
+      <div id="rp-content">
+        <div class="card" id="rp-plan" hidden></div>
+        <div class="card mt-4">
+          <div class="card-header"><span class="card-title">Available repairs</span></div>
+          <div class="diag-result" id="rp-catalog"><div class="empty-state">Loading…</div></div>
+        </div>
+        <div class="card mt-4">
+          <div class="card-header"><span class="card-title">Repair history</span></div>
+          <div class="table-wrapper">
+            <table class="data-table">
+              <thead><tr><th scope="col">When</th><th scope="col">Repair</th><th scope="col">Status</th><th scope="col">Outcome</th><th scope="col">Before</th><th scope="col">After</th></tr></thead>
+              <tbody id="rp-history"><tr><td colspan="6" class="empty-state">Loading…</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── LIVE SPEED SECTION ─────────────────────────────────── -->
+    <section class="section hidden" id="section-bandwidth">
+      <div class="section-header">
+        <h1>Live Speed</h1>
+        <p>The real download and upload rate flowing through your network adapter right now — every app, every second.
+          Unlike a speed test, nothing extra is downloaded: this shows how fast you are actually using the connection.</p>
+      </div>
+      <div class="empty-state" id="bw-unavailable" hidden>
+        Live speed needs real measurements. Start <code>internet-monitor serve</code> and open
+        <code>http://127.0.0.1:8765</code>.
+      </div>
+      <div id="bw-content">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title" id="bw-conn">Waiting for the first reading…</span>
+            <div class="card-actions">
+              <label class="visually-hidden" for="bw-iface">Interface</label>
+              <select class="select-sm" id="bw-iface"><option value="primary">Active connection</option><option value="all">All interfaces</option></select>
+              <label class="visually-hidden" for="bw-unit">Unit</label>
+              <select class="select-sm" id="bw-unit"><option value="bits">Mbps</option><option value="bytes">MB/s</option></select>
+              <button type="button" class="btn btn-outline btn-sm" id="bw-pause" aria-pressed="false">Pause</button>
+              <button type="button" class="btn btn-outline btn-sm" id="bw-reset">Reset</button>
+            </div>
+          </div>
+          <div class="bw-hero">
+            <div class="bw-now bw-down">
+              <div class="stat-title">↓ Download now</div>
+              <div class="bw-value" id="bw-rx">—</div>
+              <div class="bw-meter" title="Share of the adapter link speed"><span id="bw-rx-bar"></span></div>
+              <div class="small muted" id="bw-rx-sub">&nbsp;</div>
+            </div>
+            <div class="bw-now bw-up">
+              <div class="stat-title">↑ Upload now</div>
+              <div class="bw-value" id="bw-tx">—</div>
+              <div class="bw-meter" title="Share of the adapter link speed"><span id="bw-tx-bar"></span></div>
+              <div class="small muted" id="bw-tx-sub">&nbsp;</div>
+            </div>
+          </div>
+          <div class="stats-grid mt-4">
+            <div class="stat-tile"><div class="stat-title">Peak download</div><div class="stat-value" id="bw-rx-peak">—</div></div>
+            <div class="stat-tile"><div class="stat-title">Peak upload</div><div class="stat-value" id="bw-tx-peak">—</div></div>
+            <div class="stat-tile"><div class="stat-title">Average ↓ / ↑ (1 min)</div><div class="stat-value" id="bw-avg">—</div></div>
+            <div class="stat-tile"><div class="stat-title">Data this session ↓ / ↑</div><div class="stat-value" id="bw-total">—</div><div class="small muted" id="bw-since"></div></div>
+          </div>
+        </div>
+        <div class="card mt-4">
+          <div class="card-header"><span class="card-title">Last 2 minutes</span><span class="small muted">1 reading per second</span></div>
+          <div class="chart-box chart-box-bw"><canvas id="bw-chart"></canvas></div>
+        </div>
+        <div class="card mt-4">
+          <div class="card-header"><span class="card-title">All interfaces</span></div>
+          <div class="table-wrapper">
+            <table class="data-table">
+              <thead><tr><th scope="col">Interface</th><th scope="col">Type</th><th scope="col">Link</th><th scope="col">Download</th><th scope="col">Upload</th></tr></thead>
+              <tbody id="bw-iface-tbody"><tr><td colspan="5" class="empty-state">Waiting for the first reading…</td></tr></tbody>
+            </table>
+          </div>
+          <div class="small muted mt-2">Measured from the operating system's byte counters for each adapter. It counts all traffic on this computer,
+            not other devices on your network. Your plan's maximum is what a speed test measures; this is what you are using.</div>
+        </div>
+      </div>
+    </section>
+
     <!-- ── SPEED TEST SECTION ─────────────────────────────────── -->
     <section class="section hidden" id="section-speedtest">
       <div class="section-header">
@@ -635,7 +823,7 @@
   <div class="toast-container" id="toast-container"></div>
 
   <!-- Scripts -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="vendor/chart.umd.js"></script>
   <script src="js/utils.js"></script>
   <script src="js/api.js"></script>
   <script src="js/charts.js"></script>
@@ -645,7 +833,9 @@
   <script src="js/logger.js"></script>
   <script src="js/live.js"></script>
   <script src="js/traffic.js"></script>
+  <script src="js/bandwidth.js"></script>
   <script src="js/security.js"></script>
+  <script src="js/insights.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
