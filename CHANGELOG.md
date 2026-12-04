@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [Unreleased]
+
+### Added
+- **Live Speed** view: the real download and upload rate on your adapter, updated every second, from
+  the OS byte counters. It sends no test traffic. It shows peak, a 1-minute average, data used this
+  session, the share of the adapter's link speed and a 2-minute chart. You can pick the active
+  connection, all adapters or one adapter, and switch between Mbps and MB/s.
+- `GET /api/v1/traffic/live`: interface rates with their own counter baseline, so polling every second
+  does not change the rates in `/api/v1/status`.
+
+---
+
 ## [1.3.0] — 2026-11-29
 
 **Renamed from WiFi Monitor to Internet Monitor.** The command is now `internet-monitor` and the Python

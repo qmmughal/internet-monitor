@@ -1258,6 +1258,18 @@ code {
 .activity-rates { display: flex; flex-direction: column; gap: 12px; min-width: 180px; }
 .activity-chart { flex: 1; min-width: 260px; }
 .link { color: var(--accent); }
+
+/* ── Live speed ────────────────────────────────────────────────── */
+.bw-hero { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; padding-top: 12px; }
+.bw-now { background: var(--bg-input); border-radius: var(--radius-sm); padding: 16px 18px; }
+.bw-value { font-family: var(--font-mono); font-size: 44px; font-weight: 700; line-height: 1.15; margin: 6px 0 10px; }
+.bw-down .bw-value { color: var(--accent-3); }
+.bw-up .bw-value { color: var(--accent); }
+.bw-meter { height: 6px; border-radius: 99px; background: var(--border); overflow: hidden; margin-bottom: 6px; }
+.bw-meter span { display: block; height: 100%; width: 0; border-radius: inherit; transition: width 0.4s ease; }
+.bw-down .bw-meter span { background: var(--accent-3); }
+.bw-up .bw-meter span { background: var(--accent); }
+.chart-box-bw { height: 260px; padding: 12px 4px 0; }
 .usage-bar { display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: var(--bg-input); min-width: 80px; }
 .usage-bar .rx { background: var(--accent-3); }
 .usage-bar .tx { background: var(--accent); }

@@ -89,6 +89,7 @@ Add the evidence collection to `run_diagnostics()` (with a timeout) and the rule
 | GET | `/api/v1/wifi/standard` | Wi-Fi generation, band, width, MLO status, evidence |
 | GET | `/api/v1/channels` | Channel analysis and recommendations |
 | GET | `/api/v1/traffic` | Live rates per interface (also included in `/api/v1/status`) |
+| GET | `/api/v1/traffic/live` | Same shape, own counter baseline, for the 1-second Live Speed view |
 | GET | `/api/v1/apps?window=` | Bytes per app over a period (60 s – 30 days) |
 | GET | `/api/v1/apps/live` | Per-app rates now |
 | GET | `/api/v1/connections` | Open connections grouped by app |

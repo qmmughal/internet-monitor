@@ -148,6 +148,7 @@ def make_app(**kw):
 def test_api_traffic_apps_connections():
     a = make_app()
     assert a.get("/api/v1/traffic")[1]["primary_type"] == "ethernet"
+    assert a.get("/api/v1/traffic/live")[1]["rx_bps"] == 1000
     assert a.get("/api/v1/status")[1]["traffic"]["rx_bps"] == 1000
     body = a.get("/api/v1/apps", {"window": ["3600"]})[1]
     assert body["window_s"] == 3600 and body["apps"][0]["app"] == "Chrome"
@@ -163,6 +164,7 @@ def test_api_demo_never_simulates_apps():
     assert a.get("/api/v1/apps")[1]["mode"] == "unavailable"
     assert a.get("/api/v1/connections")[1]["mode"] == "unavailable"
     assert a.get("/api/v1/traffic")[1]["mode"] == "simulated" and a.get("/api/v1/traffic")[1]["interfaces"] == []
+    assert a.get("/api/v1/traffic/live")[1]["mode"] == "simulated"
 
 
 # ── CLI ─────────────────────────────────────────────────────────

@@ -43,6 +43,10 @@
         <span class="nav-label">Security</span>
         <span class="badge" id="security-badge" data-count="0">0</span>
       </a>
+      <a href="#bandwidth" class="nav-item" id="nav-bandwidth" data-section="bandwidth" title="Live Speed">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 4v16M3 16l4 4 4-4"/><path d="M17 20V4M13 8l4-4 4 4"/></svg>
+        <span class="nav-label">Live Speed</span>
+      </a>
       <a href="#speedtest" class="nav-item" id="nav-speedtest" data-section="speedtest" title="Speed Test">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
         <span class="nav-label">Speed Test</span>
@@ -447,6 +451,69 @@
       </div>
     </section>
 
+    <!-- ── LIVE SPEED SECTION ─────────────────────────────────── -->
+    <section class="section hidden" id="section-bandwidth">
+      <div class="section-header">
+        <h1>Live Speed</h1>
+        <p>The real download and upload rate flowing through your network adapter right now — every app, every second.
+          Unlike a speed test, nothing extra is downloaded: this shows how fast you are actually using the connection.</p>
+      </div>
+      <div class="empty-state" id="bw-unavailable" hidden>
+        Live speed needs real measurements. Start <code>internet-monitor serve</code> and open
+        <code>http://127.0.0.1:8765</code>.
+      </div>
+      <div id="bw-content">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title" id="bw-conn">Waiting for the first reading…</span>
+            <div class="card-actions">
+              <label class="visually-hidden" for="bw-iface">Interface</label>
+              <select class="select-sm" id="bw-iface"><option value="primary">Active connection</option><option value="all">All interfaces</option></select>
+              <label class="visually-hidden" for="bw-unit">Unit</label>
+              <select class="select-sm" id="bw-unit"><option value="bits">Mbps</option><option value="bytes">MB/s</option></select>
+              <button type="button" class="btn btn-outline btn-sm" id="bw-pause" aria-pressed="false">Pause</button>
+              <button type="button" class="btn btn-outline btn-sm" id="bw-reset">Reset</button>
+            </div>
+          </div>
+          <div class="bw-hero">
+            <div class="bw-now bw-down">
+              <div class="stat-title">↓ Download now</div>
+              <div class="bw-value" id="bw-rx">—</div>
+              <div class="bw-meter" title="Share of the adapter link speed"><span id="bw-rx-bar"></span></div>
+              <div class="small muted" id="bw-rx-sub">&nbsp;</div>
+            </div>
+            <div class="bw-now bw-up">
+              <div class="stat-title">↑ Upload now</div>
+              <div class="bw-value" id="bw-tx">—</div>
+              <div class="bw-meter" title="Share of the adapter link speed"><span id="bw-tx-bar"></span></div>
+              <div class="small muted" id="bw-tx-sub">&nbsp;</div>
+            </div>
+          </div>
+          <div class="stats-grid mt-4">
+            <div class="stat-tile"><div class="stat-title">Peak download</div><div class="stat-value" id="bw-rx-peak">—</div></div>
+            <div class="stat-tile"><div class="stat-title">Peak upload</div><div class="stat-value" id="bw-tx-peak">—</div></div>
+            <div class="stat-tile"><div class="stat-title">Average ↓ / ↑ (1 min)</div><div class="stat-value" id="bw-avg">—</div></div>
+            <div class="stat-tile"><div class="stat-title">Data this session ↓ / ↑</div><div class="stat-value" id="bw-total">—</div><div class="small muted" id="bw-since"></div></div>
+          </div>
+        </div>
+        <div class="card mt-4">
+          <div class="card-header"><span class="card-title">Last 2 minutes</span><span class="small muted">1 reading per second</span></div>
+          <div class="chart-box chart-box-bw"><canvas id="bw-chart"></canvas></div>
+        </div>
+        <div class="card mt-4">
+          <div class="card-header"><span class="card-title">All interfaces</span></div>
+          <div class="table-wrapper">
+            <table class="data-table">
+              <thead><tr><th scope="col">Interface</th><th scope="col">Type</th><th scope="col">Link</th><th scope="col">Download</th><th scope="col">Upload</th></tr></thead>
+              <tbody id="bw-iface-tbody"><tr><td colspan="5" class="empty-state">Waiting for the first reading…</td></tr></tbody>
+            </table>
+          </div>
+          <div class="small muted mt-2">Measured from the operating system's byte counters for each adapter. It counts all traffic on this computer,
+            not other devices on your network. Your plan's maximum is what a speed test measures; this is what you are using.</div>
+        </div>
+      </div>
+    </section>
+
     <!-- ── SPEED TEST SECTION ─────────────────────────────────── -->
     <section class="section hidden" id="section-speedtest">
       <div class="section-header">
@@ -645,6 +712,7 @@
   <script src="js/logger.js"></script>
   <script src="js/live.js"></script>
   <script src="js/traffic.js"></script>
+  <script src="js/bandwidth.js"></script>
   <script src="js/security.js"></script>
   <script src="js/app.js"></script>
 </body>

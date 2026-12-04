@@ -38,6 +38,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   applyModeUI();
   await LiveFeatures.init();
   TrafficView.init();
+  BandwidthView.init();
   SecurityView.init();
   const hash = location.hash.replace('#', '');
   if (hash) navigateTo(hash); // after detection, so sections load from the right data source
@@ -140,6 +141,7 @@ function navigateTo(section) {
   }
   if (section === 'speedtest') ChartManager.initSpeedHistoryChart(SpeedTest.getResults());
   if (section === 'apps') TrafficView.show();
+  if (section === 'bandwidth') BandwidthView.show(); else BandwidthView.hide();
   if (section === 'security') SecurityView.show();
 }
 

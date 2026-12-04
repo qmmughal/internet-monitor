@@ -134,6 +134,9 @@ class App:
         self.last_speedtest: Optional[dict] = None
         self.last_devices: Optional[dict] = None
         self.traffic = traffic or InterfaceSampler()
+        # The Live Speed view polls every second; it keeps its own counter baseline
+        # so its short intervals never disturb the rates in /status.
+        self.meter = InterfaceSampler() if traffic is None else traffic
         self.usage_fn = usage_fn or apps.usage
         self.connections_fn = connections_fn or apps.connections
         self.rate_tracker = rate_tracker
@@ -178,6 +181,11 @@ class App:
         if self.demo:
             return {"mode": SIMULATED, "error": "traffic is not simulated in demo mode", "interfaces": []}
         return self.traffic.sample(min_interval=1.0)
+
+    def _traffic_live(self) -> dict:
+        if self.demo:
+            return {"mode": SIMULATED, "error": "live speed is not simulated in demo mode", "interfaces": []}
+        return self.meter.sample(min_interval=0.5)
 
     def _app_usage(self, window: int) -> dict:
         if self.demo:
@@ -252,6 +260,8 @@ class App:
             return 200, self._channels()
         if path == "/api/v1/traffic":
             return 200, self._traffic()
+        if path == "/api/v1/traffic/live":
+            return 200, self._traffic_live()
         if path == "/api/v1/apps":
             window = _int_param(q, "window", 300, 60, 30 * 86400)
             return 200, dict(self._app_usage(window), window_s=window)
