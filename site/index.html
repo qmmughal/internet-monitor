@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Internet Monitor: free open-source network monitor, Wi-Fi analyzer &amp; home network security scanner</title>
-  <meta name="description" content="Free, open-source network monitor for Windows, Linux and macOS. See which apps use your internet, analyze Wi-Fi signal and channels, discover every device on your network, find open ports, UPnP port forwards and risky services, and fix connection problems. Local-first, no account." />
+  <meta name="description" content="Free, open-source network monitor for Windows, Linux and macOS. See which apps use your internet, analyze Wi-Fi signal and channels, discover every device on your network, find open ports, UPnP port forwards and risky services, record every outage with evidence you can send to your ISP, check whether Teams, Zoom or GitHub will work, and fix connection problems. Local-first, no account." />
   <meta name="keywords" content="network monitor, internet monitor, bandwidth monitor, per app data usage, wifi analyzer, wifi signal strength, network scanner, LAN scanner, device discovery, who is on my wifi, home network security scanner, open port checker, UPnP, ARP spoofing detection, DNS hijack, network diagnostics, open source, python" />
   <meta name="author" content="Qaiser Mehmood" />
   <meta name="robots" content="index, follow" />
@@ -15,7 +15,7 @@
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Internet Monitor" />
   <meta property="og:title" content="Internet Monitor: open-source network monitor &amp; home network security scanner" />
-  <meta property="og:description" content="Per-app bandwidth, Wi-Fi analyzer, device discovery, open ports &amp; UPnP exposure, diagnostics. Free, local-first, Windows / Linux / macOS." />
+  <meta property="og:description" content="Per-app bandwidth, Wi-Fi analyzer, device discovery, open ports &amp; UPnP exposure, an outage black box, app readiness checks and verified repairs. Free, local-first, Windows / Linux / macOS." />
   <meta property="og:url" content="https://qmmughal.github.io/internet-monitor/" />
   <meta property="og:image" content="https://qmmughal.github.io/internet-monitor/images/social-preview.png" />
   <meta property="og:image:width" content="1280" />
@@ -33,7 +33,7 @@
     "applicationCategory": "NetworkingApplication",
     "applicationSubCategory": "Network monitoring and security",
     "operatingSystem": "Windows 10, Windows 11, Linux, macOS",
-    "description": "Free, open-source, local-first network monitor: per-app bandwidth usage, Wi-Fi analyzer, device discovery with device types, home network security check (open ports, UPnP port forwards, ARP spoofing, evil twin, DNS hijacking) with fixes, and connectivity diagnostics.",
+    "description": "Free, open-source, local-first network monitor: per-app bandwidth usage, Wi-Fi analyzer, device discovery with device types, home network security check (open ports, UPnP port forwards, ARP spoofing, evil twin, DNS hijacking) with fixes, connectivity diagnostics, a network black box that records outages with evidence, application readiness checks and verified repairs.",
     "url": "https://qmmughal.github.io/internet-monitor/",
     "downloadUrl": "https://github.com/qmmughal/internet-monitor",
     "softwareVersion": "2.0.0",
@@ -52,6 +52,10 @@
       "Security Center: open ports, UPnP port forwards, ARP spoofing, evil twin, DNS hijacking, firewall",
       "Step-by-step fixes",
       "Connectivity diagnostics and speed test",
+      "Network Black Box: persistent history and outage incidents with evidence, exportable as PDF, HTML, CSV or JSON",
+      "Application readiness for Teams, Zoom, GitHub, PyPI, Docker and more",
+      "Verified repairs that are measured before and after",
+      "Runs in the background at login without admin rights",
       "Prometheus metrics, MQTT and Home Assistant"
     ]
   }
@@ -69,6 +73,10 @@
         "acceptedAnswer": { "@type": "Answer", "text": "Run 'internet-monitor security' or open the Security page. It asks the router for every UPnP port forward, shows which may be reachable from the internet, and can remove one with a click." } },
       { "@type": "Question", "name": "Can I detect if someone is attacking my home network?",
         "acceptedAnswer": { "@type": "Answer", "text": "Internet Monitor looks for common signs: ARP spoofing (router MAC changes), open evil-twin Wi-Fi look-alikes, DNS hijacking and unknown new devices, each with steps to check and fix it." } },
+      { "@type": "Question", "name": "My internet keeps dropping. How can I prove it to my ISP?",
+        "acceptedAnswer": { "@type": "Answer", "text": "Run 'internet-monitor service install' so it records in the background. Every outage becomes an incident with its start, end, measurements and suspected causes. Export one with 'internet-monitor incidents export ID --format pdf'; names and addresses are removed by default." } },
+      { "@type": "Question", "name": "Will Microsoft Teams, Zoom or GitHub work on this network?",
+        "acceptedAnswer": { "@type": "Answer", "text": "Run 'internet-monitor readiness' or open App Readiness. It checks each service's endpoints (DNS, connection, secure handshake, web response) and gives a score from 0 to 100 with the numbers behind it." } },
       { "@type": "Question", "name": "Is Internet Monitor free?",
         "acceptedAnswer": { "@type": "Answer", "text": "Yes. It is open source under the MIT license, runs locally, and needs no account." } }
     ]
@@ -118,6 +126,7 @@
     <nav>
       <a class="brand" href="./"><img src="assets/logo.svg" alt="Internet Monitor logo" />Internet Monitor</a>
       <a class="link hide-sm" href="#features">Features</a>
+      <a class="link hide-sm" href="#new">New in 2.0</a>
       <a class="link hide-sm" href="#security">Security</a>
       <a class="link hide-sm" href="#install">Install</a>
       <a class="link hide-sm" href="#faq">FAQ</a>
@@ -127,7 +136,8 @@
     <header class="hero">
       <h1>The open-source <span>network monitor</span><br/>and home network security scanner</h1>
       <p class="lead">See which apps use your internet, analyze your Wi-Fi, discover every device on your network,
-        find open ports and UPnP port forwards, and fix connection problems. Free for Windows, Linux and macOS.
+        find open ports and UPnP port forwards, keep a record of every outage, and fix connection problems. Free for
+        Windows, Linux and macOS.
         Runs locally, with no account and no telemetry.</p>
       <div class="cta">
         <a class="btn btn-primary" href="https://github.com/qmmughal/internet-monitor">Get it on GitHub</a>
@@ -145,6 +155,17 @@
       <div class="card"><h3>📡 Wi-Fi analyzer</h3><ul><li>Signal in dBm, band, channel, link rate</li><li>Wi-Fi 4/5/6/6E/7 and channel width</li><li>Channel congestion and recommendation</li><li>Room-by-room signal survey</li></ul></div>
       <div class="card"><h3>🖥️ Device discovery</h3><ul><li>Every device on your LAN</li><li>Type: phone, TV, printer, camera, NAS, IoT…</li><li>Names, vendors and open services</li><li>New-device alerts</li></ul></div>
       <div class="card"><h3>🩺 Diagnostics</h3><ul><li>Link → router → DNS → HTTPS → latency</li><li>Evidence, likely cause and next step</li><li>History, baselines and anomaly alerts</li><li>Plain-language explanations</li></ul></div>
+    </div>
+  </div></section>
+
+  <section id="new"><div class="wrap">
+    <h2>New in 2.0: a black box for your connection</h2>
+    <p class="sub">Internet Monitor now keeps a durable record, explains what went wrong with evidence, and checks whether a fix actually helped.</p>
+    <div class="grid">
+      <div class="card"><h3>🗃️ Network Black Box</h3><ul><li>History that survives restarts</li><li>Outages, DNS failures, packet loss, slowdowns, captive portals and VPN problems become incidents</li><li>Facts kept apart from suspected causes</li><li>Reports in PDF, HTML, CSV and JSON for your ISP</li></ul></div>
+      <div class="card"><h3>✅ App Readiness</h3><ul><li>Teams, Zoom, Meet, GitHub, PyPI, Docker, npm, OpenAI, Anthropic and more</li><li>DNS → connection → secure handshake → web response</li><li>A 0–100 score with the numbers behind it</li><li>Add your own services as JSON</li></ul></div>
+      <div class="card"><h3>🔧 Verified Repairs</h3><ul><li>DNS flush, address renewal, adapter restart</li><li>Runs only after you confirm</li><li>Measured before and after: did it help?</li><li>Admin-level steps are shown, never run for you</li></ul></div>
+      <div class="card"><h3>🌙 Always on</h3><ul><li>Starts at login, no admin rights</li><li>Sleep and shutdown are gaps, never counted as outages</li><li>Samples less often on battery</li><li>Works offline: nothing loaded from the web</li></ul></div>
     </div>
   </div></section>
 
@@ -179,7 +200,10 @@ internet-monitor serve            # open http://127.0.0.1:8765
 
 internet-monitor apps --window 1h     # which apps used the most data
 internet-monitor devices --identify   # who is on my network
-internet-monitor security --identify  # what is exposed, and how to fix it</pre>
+internet-monitor security --identify  # what is exposed, and how to fix it
+internet-monitor service install      # keep recording in the background
+internet-monitor incidents list       # what went wrong, and when
+internet-monitor readiness            # will Teams, GitHub, PyPI... work from here?</pre>
   </div></section>
 
   <section id="faq"><div class="wrap">
@@ -188,6 +212,8 @@ internet-monitor security --identify  # what is exposed, and how to fix it</pre>
     <details><summary>How can I see all devices connected to my Wi-Fi?</summary><p>Open Devices and click Discover with Identify ticked, or run <code>internet-monitor devices --identify</code>. Each device shows its type, name, vendor and open services.</p></details>
     <details><summary>How do I check if my router has open ports or UPnP enabled?</summary><p>Open the Security page or run <code>internet-monitor security</code>. It lists every UPnP port forward, shows which may be reachable from the internet, and can remove one with a click.</p></details>
     <details><summary>Can it detect if someone is attacking my network?</summary><p>It looks for common signs (ARP spoofing, evil-twin Wi-Fi, DNS hijacking, unknown new devices) and gives steps to check and fix each. These are signs, not proof.</p></details>
+    <details><summary>My internet keeps dropping. How can I prove it to my ISP?</summary><p>Run <code>internet-monitor service install</code> so it records in the background. Every outage becomes an incident with its start, end, measurements and suspected causes. Export one with <code>internet-monitor incidents export ID --format pdf</code>; network names and addresses are removed by default.</p></details>
+    <details><summary>Will Teams, Zoom or GitHub work on this network?</summary><p>Run <code>internet-monitor readiness</code> or open App Readiness. It checks each service's public endpoints and gives a score from 0 to 100, with the measurements behind it. It does not sign in or test calls themselves.</p></details>
     <details><summary>Does it send my data anywhere?</summary><p>No. It runs locally. Diagnostics contact a few public test endpoints, and the speed test uses Cloudflare. AI explanations are optional and off by default.</p></details>
     <details><summary>Is it free?</summary><p>Yes. It is MIT-licensed open source, free for personal and commercial use.</p></details>
   </div></section>

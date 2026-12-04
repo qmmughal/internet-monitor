@@ -5,11 +5,11 @@ The persistent record of implementation state, kept up to date so that any sessi
 decisions: [ARCHITECTURE_DECISIONS.md](ARCHITECTURE_DECISIONS.md) · coverage of the brief:
 [V2_FEATURE_MATRIX.md](V2_FEATURE_MATRIX.md).
 
-## Current state (2026-12-04): release 2.0.0 prepared
+## Current state (2026-12-04): 2.0.0 released
 
 All four P0 milestones (2.0–2.3) are implemented, with automated tests, CLI, API, dashboard pages and
-documentation. The version is `2.0.0` and the changelog is dated. Release commits and the `v2.0.0` tag are local;
-pushing is a separate, explicit step.
+documentation. Version `2.0.0` is tagged `v2.0.0` and pushed to `main`, with a GitHub release, an updated
+website and a refreshed dashboard demo. It is not published to PyPI.
 
 ### Test results for the release
 - Windows 11, Python 3.12: `python -m pytest -q` → all passed (the SIGTERM test is skipped on Windows).

@@ -62,21 +62,23 @@ entirely on your own computer:
 
 ## ✨ Features
 
-### 🗃️ Network Black Box, readiness and verified repairs (new, unreleased)
-- **Network Black Box**: every outage and slowdown becomes an incident with its measurements, the normal values
+### 🗃️ Network Black Box, readiness and verified repairs (new in 2.0)
+- **Network Black Box**: every outage, slowdown, captive portal (hotel or guest Wi-Fi sign-in page) and VPN problem
+  becomes an incident with its measurements, the normal values
   before it, and suspected causes listed with the evidence for and against each. Replay it on a timeline,
-  compare incidents, and export a report for your ISP (HTML, Markdown, CSV or
-  [OIIF](docs/OIIF.md) JSON, with network names and addresses removed). Sleep and shutdown are recorded as
+  compare incidents, and export a report for your ISP (PDF, HTML, Markdown, CSV or
+  [OIIF](https://github.com/qmmughal/internet-monitor/blob/main/docs/OIIF.md) JSON, with network names and addresses removed). Sleep and shutdown are recorded as
   monitoring gaps, never as outages.
 - **Application Readiness**: can Teams, Zoom, Meet, GitHub, GitLab, Azure DevOps, Docker, PyPI, npm, NuGet, SSH,
   OpenAI or Anthropic APIs be reached from here, and how fast? Transparent scores from DNS, TCP, TLS and HTTPS
-  checks, with each profile's limits stated. Add your own services as JSON ([guide](docs/READINESS.md)).
+  checks, with each profile's limits stated. Add your own services as JSON ([guide](https://github.com/qmmughal/internet-monitor/blob/main/docs/READINESS.md)). Scores are kept so you can see the trend.
 - **Verified Repairs**: safe fixes (clear the DNS cache, renew DHCP, …) that run only after you confirm, then
   measure before and after to show whether they helped. Admin-level fixes are shown as steps, never run for you.
 - **History on disk**: measurements are kept in a local SQLite database (7 days of detail, up to a year of
   summaries, capped at 500 MB) and survive restarts. `internet-monitor service install` runs it at login
   without admin rights.
-- **Works offline**: the dashboard no longer loads anything from the internet.
+- **Works offline**: the dashboard no longer loads anything from the internet. On battery power it samples less
+  often.
 
 ### 📶 Internet & bandwidth monitoring
 - Live **download/upload speed** for any connection type, per network interface.
