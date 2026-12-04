@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.0] — 2026-12-04
+
+Internet Monitor 2.0 keeps a durable record of your connection, explains incidents with evidence, checks
+whether the services you rely on are reachable, and applies repairs only after you confirm, then measures whether
+they helped. Existing 1.x commands, API routes and configuration keep working.
+
 ### Added
 - **Live Speed** view: the real download and upload rate on your adapter, updated every second, from
   the OS byte counters. It sends no test traffic. It shows peak, a 1-minute average, data used this
@@ -16,6 +22,62 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   connection, all adapters or one adapter, and switch between Mbps and MB/s.
 - `GET /api/v1/traffic/live`: interface rates with their own counter baseline, so polling every second
   does not change the rates in `/api/v1/status`.
+- **Persistent history** (`storage.py`): SQLite in WAL mode with migrations, batched writes, retention tiers
+  (raw 7 days, minute 30, hourly 180, daily 365), roll-ups, a 500 MB cap, online backup, export/import and
+  recovery from a corrupt file. History, events and alerts survive restarts. `internet-monitor db
+  status|backup|export|import|maintain`.
+- **Monitoring gaps**: sleep, shutdown or a stopped monitor are recorded as gaps (`/api/v1/coverage`), never as
+  outages. Interface changes (Wi-Fi ↔ Ethernet ↔ VPN) are recorded as events.
+- **Network Black Box** (`incidents.py`): deterministic incident detection with hysteresis, a lifecycle,
+  suppression of symptoms caused by a lower layer, and hypotheses with supporting and contradicting evidence.
+  API `/api/v1/incidents…`, CLI `internet-monitor incidents list|show|replay|export|validate|import`, dashboard
+  page with a synchronized replay chart and incident comparison.
+- **Open Internet Incident Format (OIIF) 1.0**: JSON Schema, example, built-in validator, redaction by default
+  ([docs/OIIF.md](docs/OIIF.md)). Incident reports in JSON, Markdown, HTML and CSV.
+- **Application Readiness** (`readiness.py`): 18 declarative profiles, synthetic DNS → TCP → TLS → HTTPS checks,
+  transparent scoring, custom profiles, history. API `/api/v1/applications/…`, CLI `internet-monitor
+  readiness`, dashboard page ([docs/READINESS.md](docs/READINESS.md)).
+- **Verified Repairs** (`repairs.py`): fixed catalog, prepare → confirm with a single-use token → execute →
+  re-measure → compare → record, with rollback where possible. Admin-only and router-level repairs are
+  guided steps. API `/api/v1/repairs…`, CLI `internet-monitor repair`, dashboard page.
+- **Background service**: `internet-monitor service install|uninstall|status` (systemd user unit, macOS
+  LaunchAgent, Windows Startup folder or Task Scheduler), no admin rights. `serve --log-file`.
+- `internet-monitor doctor` checks the installation. `GET /api/v1/health`, `/api/v1/storage`,
+  `/api/v1/history/aggregates`.
+- **Captive portal incidents**: when the TCP or DNS probe fails, one plain-HTTP request to a connectivity-check
+  URL tells a sign-in page (hotel, airport, guest Wi-Fi) from a real outage. A portal opens one `captive_portal`
+  incident instead of outage and DNS incidents.
+- **VPN degradation incidents**: high latency while the active interface is a VPN is reported as
+  `vpn_degradation`, with VPN-specific hypotheses.
+- **Routing change events**: a change of default gateway is recorded as a `routing_change` event and appears in
+  incident timelines.
+- **PDF incident reports** (`--format pdf`, and a PDF link on the Black Box page), written without extra
+  dependencies, with the same facts and causes sections as the other formats.
+- **Readiness trend chart**: score per check over the last 7 days, per profile.
+- UPnP forwards removed from Security Center are recorded in the repair history, verified against the router's
+  own list of forwards.
+- **Battery-aware sampling**: on battery power the collector samples half as often (`collector.battery_factor`,
+  default 2; 1 turns it off). The monitoring-gap threshold follows the interval in use.
+- Database migration 2 adds the `captive` column to `samples`; databases created by pre-releases upgrade on start.
+
+### Changed
+- **The dashboard works offline**: Chart.js 4.4.0 is bundled in `src/vendor/` (MIT licence included) and web
+  fonts were replaced by a system font stack. The Content Security Policy no longer allows any CDN.
+- **UPnP exposure wording**: a port forward is reported as *configured* with an `exposure` of `potential`,
+  `unlikely`, `upstream` or `unknown`. It is no longer described as reachable from the internet, since the check
+  does not test that from outside.
+- `serve` stops cleanly on SIGTERM, so service managers do not corrupt the database (tested on Linux in CI).
+
+### Fixed
+- Repair preconditions checked the real operating system instead of the platform being planned for, so Linux
+  checks could run during Windows or macOS planning.
+
+### Known limitations
+- Installing the background service and the DNS flush, DHCP renew and adapter restart repairs are covered by
+  automated tests but have not yet been run on real machines. The generated systemd unit passes
+  `systemd-analyze verify`.
+- The troubleshooter (`diagnose`) keeps its 1.x stages; the full layered model is planned for 2.1.
+- Metered connections are not detected yet; only battery power slows sampling.
 
 ---
 
@@ -174,5 +236,7 @@ Focus: trustworthy measurements. Every value now carries its provenance
 
 ---
 
-[Unreleased]: https://github.com/qmmughal/internet-monitor/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/qmmughal/internet-monitor/compare/v2.0.0...HEAD
+[2.0.0]: https://github.com/qmmughal/internet-monitor/compare/v1.3.0...v2.0.0
+[1.3.0]: https://github.com/qmmughal/internet-monitor/releases/tag/v1.3.0
 [1.0.0]: https://github.com/qmmughal/internet-monitor/releases/tag/v1.0.0

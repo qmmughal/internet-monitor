@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "internet-monitor"
-version = "1.3.0"
+version = "2.0.0"
 description = "Open-source network monitor, Wi-Fi analyzer, device discovery and home network security scanner: per-app bandwidth, open ports and UPnP exposure, diagnostics (CLI + dashboard)"
 readme = "README.md"
 license = { text = "MIT" }

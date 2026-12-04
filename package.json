@@ -1,6 +1,6 @@
 {
   "name": "internet-monitor",
-  "version": "1.3.0",
+  "version": "2.0.0",
   "description": "Open-source network monitor, Wi-Fi analyzer, device discovery and home network security scanner",
   "main": "src/index.html",
   "keywords": [
