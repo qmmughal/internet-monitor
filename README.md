@@ -146,7 +146,15 @@ entirely on your own computer:
 |---|---|
 | <img src="https://raw.githubusercontent.com/qmmughal/internet-monitor/main/docs/images/security.png" alt="Security Center: open ports, UPnP port forwards, Telnet and evil-twin findings with fixes" /> | <img src="https://raw.githubusercontent.com/qmmughal/internet-monitor/main/docs/images/dashboard.png" alt="Dashboard with Wi-Fi signal strength history and gauge" /> |
 
-<sub>The screenshots use demo mode and sample data.</sub>
+| Performance Reports & Peak-Hour Analysis | 24-Hour Peak vs. Normal Profile |
+|---|---|
+| <img src="https://raw.githubusercontent.com/qmmughal/internet-monitor/main/docs/images/reports-overview.png" alt="Performance Reports: 24h and multi-day real speed tests, ongoing adapter traffic and peak vs. normal cards" /> | <img src="https://raw.githubusercontent.com/qmmughal/internet-monitor/main/docs/images/reports-peak-hours.png" alt="24-Hour Peak vs. Normal Profile comparing hourly real speed tests, ongoing download traffic and latency" /> |
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/qmmughal/internet-monitor/main/docs/images/performance-reports-demo.gif" alt="Animated walkthrough of Performance Reports & Peak-Hour Analysis over 24 hours and 7 days" width="900" />
+</p>
+
+<sub>The screenshots and walkthrough use demo mode and sample data.</sub>
 
 ## 🚀 Quick start
 
