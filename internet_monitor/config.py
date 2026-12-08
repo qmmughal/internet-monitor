@@ -72,6 +72,12 @@ DEFAULTS: Dict[str, Any] = {
         "home_assistant_discovery": True,
         "tls": False,
     },
+    "speedtest": {
+        "scheduled_enabled": False,   # opt-in only: never consumes data in the background without user consent
+        "interval_minutes": 60,       # run every N minutes when enabled (15..1440)
+        "max_mb": 25,                 # data cap per scheduled run (5..200 MB)
+        "skip_on_battery": True,      # pause scheduled speed tests on battery power
+    },
 }
 
 
@@ -125,6 +131,38 @@ def _merge(base: dict, override: dict) -> dict:
 def load() -> dict:
     data = read_json("config.json", {})
     return _merge(DEFAULTS, data if isinstance(data, dict) else {})
+
+
+def update_section(section: str, values: dict) -> dict:
+    """Persist validated updates to one top-level config section and return the merged config."""
+    if section not in DEFAULTS or not isinstance(DEFAULTS[section], dict):
+        raise ValueError(f"unknown config section: {section}")
+    existing = read_json("config.json", {})
+    if not isinstance(existing, dict):
+        existing = {}
+    cur = existing.get(section)
+    if not isinstance(cur, dict):
+        cur = {}
+    allowed = DEFAULTS[section]
+    updated = dict(cur)
+    for k, v in (values or {}).items():
+        if k not in allowed:
+            continue
+        tmpl = allowed[k]
+        if isinstance(tmpl, bool):
+            if isinstance(v, bool):
+                updated[k] = v
+        elif isinstance(tmpl, int):
+            if isinstance(v, int) and not isinstance(v, bool):
+                updated[k] = v
+        elif isinstance(tmpl, float):
+            if isinstance(v, (int, float)) and not isinstance(v, bool):
+                updated[k] = v
+        elif tmpl is None or isinstance(v, type(tmpl)):
+            updated[k] = v
+    existing[section] = updated
+    write_json("config.json", existing)
+    return _merge(DEFAULTS, existing)
 
 
 def read_json(name: str, default: Any) -> Any:

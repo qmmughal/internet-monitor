@@ -165,7 +165,8 @@ def test_migration_2_adds_captive_to_a_v1_database(tmp_path):
     conn.close()
     st = storage.Store(path, batch_s=0.05)
     try:
-        assert st.schema_version == 2
+        assert st.schema_version == storage.MIGRATIONS[-1][0]
+        assert {r[0] for r in st.query("SELECT version FROM schema_migrations")} >= {1, 2}
         st.add_sample(good(10, captive=True).to_dict())
         st.flush()
         rows = st.samples(0)

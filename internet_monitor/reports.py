@@ -171,8 +171,9 @@ def _pdf_lines(md: str) -> List[Tuple[str, float, str]]:
     return out
 
 
-def pdf_report(doc: dict) -> bytes:
-    lines = _pdf_lines(markdown(doc))
+def markdown_to_pdf(md: str, title: str, footer_prefix: str = "Internet Monitor report") -> bytes:
+    """Render Markdown text to a minimal dependency-free PDF 1.4 document."""
+    lines = _pdf_lines(md)
     top, bottom, left = 800.0, 50.0, 50.0
     pages: List[bytes] = []
     cur: List[bytes] = []
@@ -192,7 +193,7 @@ def pdf_report(doc: dict) -> bytes:
     kids = []
     for n, content in enumerate(pages, 1):
         footer = b"BT /F1 8 Tf %.1f 30 Td (%s) Tj ET" % (left, _pdf_text(
-            f"Internet Monitor incident report - page {n} of {total} - OIIF {doc.get('schema_version', '')}"))
+            f"{footer_prefix} - page {n} of {total}"))
         stream = content + b"\n" + footer
         objs.append(b"<< /Length %d >>\nstream\n%s\nendstream" % (len(stream), stream))
         objs.append(b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents %d 0 R "
@@ -200,8 +201,7 @@ def pdf_report(doc: dict) -> bytes:
         kids.append(b"%d 0 R" % len(objs))
     objs[0] = b"<< /Type /Catalog /Pages 2 0 R >>"
     objs[1] = b"<< /Type /Pages /Kids [%s] /Count %d >>" % (b" ".join(kids), total)
-    title = _pdf_text(f"Network incident {doc.get('incident_id', '')}")
-    objs.append(b"<< /Title (%s) /Producer (internet-monitor) >>" % title)
+    objs.append(b"<< /Title (%s) /Producer (internet-monitor) >>" % _pdf_text(title))
     info = len(objs)
     out = bytearray(b"%PDF-1.4\n%\xe2\xe3\xcf\xd3\n")
     offsets = []
@@ -213,6 +213,14 @@ def pdf_report(doc: dict) -> bytes:
     out += b"".join(b"%010d 00000 n \n" % o for o in offsets)
     out += b"trailer\n<< /Size %d /Root 1 0 R /Info %d 0 R >>\nstartxref\n%d\n%%%%EOF\n" % (len(objs) + 1, info, xref)
     return bytes(out)
+
+
+def pdf_report(doc: dict) -> bytes:
+    return markdown_to_pdf(
+        markdown(doc),
+        title=f"Network incident {doc.get('incident_id', '')}",
+        footer_prefix=f"Internet Monitor incident report - OIIF {doc.get('schema_version', '')}",
+    )
 
 
 def render(doc: dict, fmt: str) -> Tuple[bytes, str, str]:

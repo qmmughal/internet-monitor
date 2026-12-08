@@ -23,6 +23,7 @@ import sqlite3
 import threading
 import time
 from contextlib import closing
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
 
@@ -78,13 +79,30 @@ MIGRATIONS: List[Tuple[int, str]] = [
     CREATE TABLE kv (key TEXT PRIMARY KEY, value TEXT);
     """),
     (2, "ALTER TABLE samples ADD COLUMN captive INTEGER;"),
+    (3, """
+    CREATE TABLE speedtests (
+        ts REAL NOT NULL,
+        mode TEXT NOT NULL,
+        download_mbps REAL,
+        upload_mbps REAL,
+        latency_ms REAL,
+        jitter_ms REAL,
+        loss_pct REAL,
+        data_used_mb REAL,
+        server TEXT,
+        trigger TEXT NOT NULL DEFAULT 'manual',
+        data TEXT NOT NULL
+    );
+    CREATE INDEX speedtests_ts ON speedtests(ts);
+    """),
 ]
 
 DEFAULT_RETENTION_DAYS = {"raw": 7, "minute": 30, "hour": 180, "day": 365, "records": 365}
 
 # Tables that hold dated records, with their time column, for retention and export
 RECORD_TABLES = {"events": "ts", "alerts": "ts", "coverage": "start", "incidents": "started",
-                 "readiness": "ts", "repairs": "ts", "security_runs": "ts", "device_scans": "ts"}
+                 "readiness": "ts", "repairs": "ts", "security_runs": "ts", "device_scans": "ts",
+                 "speedtests": "ts"}
 EXPORT_TABLES = ("samples", "aggregates") + tuple(RECORD_TABLES) + ("kv",)
 
 
@@ -348,6 +366,57 @@ class Store:
     def add_device_scan(self, ts: float, data: dict) -> None:
         self._put("INSERT INTO device_scans VALUES (?, ?)", (ts, json.dumps(data, default=str)))
 
+    def add_speedtest(self, ts: float, result: dict, trigger: str = "manual") -> None:
+        lat = result.get("latency") or {}
+        self._put(
+            "INSERT INTO speedtests VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                ts,
+                result.get("mode") or "unavailable",
+                result.get("download_mbps"),
+                result.get("upload_mbps"),
+                lat.get("median_ms"),
+                lat.get("jitter_ms"),
+                lat.get("loss_pct"),
+                result.get("data_used_mb"),
+                result.get("server"),
+                trigger,
+                json.dumps(result, default=str),
+            ),
+        )
+
+    def speedtests(self, since: float, until: Optional[float] = None, limit: int = 2000) -> List[dict]:
+        rows = self.query(
+            "SELECT ts, mode, download_mbps, upload_mbps, latency_ms, jitter_ms, loss_pct, "
+            "data_used_mb, server, trigger, data FROM speedtests "
+            "WHERE ts >= ? AND ts <= ? ORDER BY ts ASC LIMIT ?",
+            (since, until if until is not None else 1e18, limit),
+        )
+        out = []
+        for r in rows:
+            raw = {}
+            try:
+                raw = json.loads(r["data"] or "{}")
+            except ValueError:
+                raw = {}
+            out.append({
+                "ts": r["ts"],
+                "timestamp": datetime.fromtimestamp(r["ts"], timezone.utc).isoformat(timespec="seconds"),
+                "mode": r["mode"],
+                "download_mbps": r["download_mbps"],
+                "upload_mbps": r["upload_mbps"],
+                "latency_ms": r["latency_ms"],
+                "jitter_ms": r["jitter_ms"],
+                "loss_pct": r["loss_pct"],
+                "data_used_mb": r["data_used_mb"],
+                "server": r["server"],
+                "trigger": r["trigger"],
+                "errors": raw.get("errors") or [],
+                "started": raw.get("started"),
+                "finished": raw.get("finished"),
+            })
+        return out
+
     def get_kv(self, key: str, default: Any = None) -> Any:
         rows = self.query("SELECT value FROM kv WHERE key = ?", (key,))
         return json.loads(rows[0]["value"]) if rows else default
@@ -489,7 +558,7 @@ class Store:
 
     def status(self) -> dict:
         counts = {}
-        for t in ("samples", "incidents", "readiness", "repairs", "coverage"):
+        for t in ("samples", "incidents", "readiness", "repairs", "coverage", "speedtests"):
             try:
                 counts[t] = self.query(f"SELECT COUNT(*) FROM {t}")[0][0]
             except sqlite3.Error:

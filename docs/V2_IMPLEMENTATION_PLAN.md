@@ -49,7 +49,7 @@ unit tests pass (`node tests/unit.test.js`), and `src/index.html` validates. No 
 | 2.3 Verified Repairs | Repair catalog, prepare/execute/verify, history | P0 | See progress |
 | 2.4 MCP | Read-only MCP server (optional extra) | P1 | Not started |
 | 2.5 Community Network | Opt-in ingestion and aggregation server | P1 | Not started |
-| 2.6 Quality Passport | Reliability report over 24 h to 90 d | P1 | Not started |
+| 2.6 Quality Passport | Reliability report over 24 h to 90 d (Performance Reports & Peak-Hour Analysis) | P1 | Done |
 | 2.7 Digital Twin | Topology and device history | P1 | Not started |
 | 2.8 IoT Security | Device baselines and change history | P1 | Not started |
 | 2.9 Ecosystem | Community profiles and plugin SDK | P2 | Not started |

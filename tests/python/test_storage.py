@@ -193,4 +193,37 @@ def test_config_has_storage_defaults():
     from internet_monitor import config
     cfg = config.load()
     assert cfg["storage"]["enabled"] is True and cfg["storage"]["retention_days"]["raw"] == 7
+    assert cfg["speedtest"]["scheduled_enabled"] is False
     assert json.dumps(cfg)  # serialisable
+
+
+def test_speedtests_roundtrip_export_and_retention(tmp_path):
+    clock = {"t": 10 * 86400.0}
+    st = storage.Store(tmp_path / "sp.db", batch_s=0.05, clock=lambda: clock["t"],
+                       retention_days={"records": 2})
+    old_ts = clock["t"] - 5 * 86400
+    new_ts = clock["t"] - 60
+    st.add_speedtest(old_ts, {"mode": "live", "download_mbps": 120.0, "upload_mbps": 40.0,
+                              "latency": {"median_ms": 12.0, "jitter_ms": 1.5, "loss_pct": 0.0},
+                              "data_used_mb": 20.0, "server": "speed.cloudflare.com"}, trigger="manual")
+    st.add_speedtest(new_ts, {"mode": "live", "download_mbps": 75.5, "upload_mbps": 28.0,
+                              "latency": {"median_ms": 28.0, "jitter_ms": 4.0, "loss_pct": 0.0},
+                              "data_used_mb": 25.0, "server": "speed.cloudflare.com"}, trigger="scheduled")
+    st.flush()
+    rows = st.speedtests(0)
+    assert len(rows) == 2
+    assert rows[0]["trigger"] == "manual" and rows[0]["download_mbps"] == 120.0
+    assert rows[1]["trigger"] == "scheduled" and rows[1]["latency_ms"] == 28.0
+    assert st.status()["rows"]["speedtests"] == 2
+
+    buf = io.StringIO()
+    st.export_jsonl(buf)
+    other = storage.Store(tmp_path / "sp2.db", batch_s=0.05)
+    counts = other.import_jsonl(io.StringIO(buf.getvalue()))
+    assert counts["speedtests"] == 2 and len(other.speedtests(0)) == 2
+    other.close()
+
+    st.maintain()
+    kept = st.speedtests(0)
+    assert len(kept) == 1 and kept[0]["ts"] == new_ts
+    st.close()

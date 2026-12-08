@@ -240,6 +240,26 @@ test('small rates in kbps', () => expect(TrafficView.rate(500)).toBe('4.0 kbps')
 test('missing rate is a dash, not zero', () => expect(TrafficView.rate(null)).toBe('—'));
 test('bytes formatting', () => expect(TrafficView.bytes(1500000)).toBe('1.5 MB'));
 
+/* ── PerformanceReports formatting and XSS escaping ─────────────── */
+console.log('\nPerformanceReports');
+const { PerformanceReports } = loadBrowserModules(['utils.js', 'api.js', 'reports.js'], ['PerformanceReports'], {
+  document: { getElementById: () => null },
+  location: { protocol: 'file:' },
+});
+test('periodLabel formats known periods', () => {
+  expect(PerformanceReports.periodLabel('24h')).toBe('Last 24 hours');
+  expect(PerformanceReports.periodLabel('7d')).toBe('Last 7 days (Weekly)');
+});
+test('formatMbps formats numbers and nulls', () => {
+  expect(PerformanceReports.formatMbps(85.43)).toBe('85.4 Mbps');
+  expect(PerformanceReports.formatMbps(null)).toBe('—');
+});
+test('renderPeakFindings escapes HTML payloads', () => {
+  const html = PerformanceReports.renderPeakFindings(['Peak <script>alert(1)</script> at 20:00']);
+  expect(html.includes('<script>')).toBe(false);
+  expect(html.includes('&lt;script&gt;')).toBe(true);
+});
+
 /* ═══════════════════════════════════════════════════════════════
    SUMMARY
    ═══════════════════════════════════════════════════════════════ */

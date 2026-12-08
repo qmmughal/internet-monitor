@@ -33,7 +33,7 @@ from pathlib import Path
 from typing import Callable, Dict, Optional, Tuple
 from urllib.parse import parse_qs, unquote
 
-from . import __version__, ai, apps, audit, channels, config, devices, metrics, netinfo, oiif, reports, standards, survey
+from . import __version__, ai, apps, audit, channels, config, devices, metrics, netinfo, oiif, performance, reports, standards, survey
 from . import incidents as incidents_mod
 from . import readiness, repairs
 from .traffic import InterfaceSampler
@@ -141,6 +141,7 @@ class App:
         self._upnp_state: Optional[dict] = None
         self.last_report: Optional[dict] = None
         self.last_speedtest: Optional[dict] = None
+        self.speedtest_history: list = []
         self.last_devices: Optional[dict] = None
         self.traffic = traffic or InterfaceSampler()
         # The Live Speed view polls every second; it keeps its own counter baseline
@@ -162,6 +163,38 @@ class App:
         self.engine = engine or incidents_mod.IncidentEngine(
             dict(self.cfg["incidents"], interval_s=self.cfg["collector"]["interval_s"]), store=store,
             history=self.history, alerts=self.history.alerts)
+        self.speedtest_scheduler = performance.SpeedTestScheduler(
+            run_fn=self.speedtest_fn,
+            lock=self.locks["speedtest"],
+            on_result=lambda ts, res: self._record_speedtest(ts, res, trigger="scheduled"),
+            cfg=self.cfg.get("speedtest"),
+            demo=self.demo,
+        )
+
+    def _record_speedtest(self, ts: float, result: dict, trigger: str = "manual") -> None:
+        self.last_speedtest = result
+        lat = result.get("latency") or {}
+        entry = {
+            "ts": ts,
+            "timestamp": time.strftime("%Y-%m-%dT%H:%M:%S+00:00", time.gmtime(ts)),
+            "mode": result.get("mode") or "unavailable",
+            "download_mbps": result.get("download_mbps"),
+            "upload_mbps": result.get("upload_mbps"),
+            "latency_ms": lat.get("median_ms"),
+            "jitter_ms": lat.get("jitter_ms"),
+            "loss_pct": lat.get("loss_pct"),
+            "data_used_mb": result.get("data_used_mb"),
+            "server": result.get("server"),
+            "trigger": trigger,
+            "errors": result.get("errors") or [],
+            "started": result.get("started"),
+            "finished": result.get("finished"),
+        }
+        self.speedtest_history.append(entry)
+        if len(self.speedtest_history) > 500:
+            self.speedtest_history = self.speedtest_history[-500:]
+        if self.store is not None and not self.demo:
+            self.store.add_speedtest(ts, result, trigger=trigger)
 
     # ── helpers ─────────────────────────────────────────────────
     def _wifi(self) -> ProviderResult:
@@ -414,6 +447,36 @@ class App:
             if self.last_speedtest is None:
                 return 404, {"error": "no speed test yet; POST to this endpoint to run one"}
             return 200, self.last_speedtest
+        if path == "/api/v1/speedtest/history":
+            window = _int_param(q, "window", 7 * 86400, 60, 400 * 86400)
+            limit = _int_param(q, "limit", 500, 1, 2000)
+            since = time.time() - window
+            if self.store is not None:
+                items = self.store.speedtests(since, limit=limit)
+            else:
+                items = [t for t in self.speedtest_history if t["ts"] >= since][-limit:]
+            return 200, {"tests": items, "count": len(items), "persistent": self.store is not None}
+        if path == "/api/v1/speedtest/schedule":
+            return 200, self.speedtest_scheduler.status()
+        if path in ("/api/v1/reports/performance", "/api/v1/reports/performance/export"):
+            raw_period = (q.get("period") or q.get("window") or ["24h"])[0]
+            period_key, window_s = performance.parse_period(raw_period)
+            utc_offset = _int_param(q, "utc_offset_min", None, -840, 840)
+            rep = performance.build_report(
+                store=self.store,
+                history=self.history,
+                period=period_key,
+                speedtests=None if self.store is not None else self.speedtest_history,
+                incidents=None if self.store is not None else self.engine.list(time.time() - window_s, 500),
+                utc_offset_min=utc_offset,
+            )
+            if path.endswith("/export"):
+                fmt = (q.get("format") or ["html"])[0]
+                body, ctype, ext = performance.render_report(rep, fmt)
+                stamp = time.strftime("%Y%m%d_%H%M%S")
+                return 200, Raw(body, ctype, f"performance_report_{period_key}_{stamp}.{ext}")
+            rep["schedule"] = self.speedtest_scheduler.status()
+            return 200, rep
         if path == "/api/v1/survey":
             return 200, survey.report()
         if path == "/api/v1/ai/status":
@@ -494,9 +557,31 @@ class App:
                 raise ValueError("'max_mb' must be an integer between 5 and 500")
 
             def run_speed():
-                self.last_speedtest = self.speedtest_fn(max_mb=max_mb)
-                return 200, self.last_speedtest
+                res = self.speedtest_fn(max_mb=max_mb)
+                self._record_speedtest(time.time(), res, trigger="manual")
+                return 200, res
             return self._exclusive("speedtest", run_speed)
+
+        if path == "/api/v1/speedtest/schedule":
+            if self.demo:
+                return 400, {"error": "scheduled speed tests are disabled in demo mode"}
+            allowed = {"enabled", "interval_minutes", "max_mb", "skip_on_battery"}
+            unknown = set(b) - allowed
+            if unknown:
+                raise ValueError(f"unknown field(s): {', '.join(sorted(unknown))}")
+            status = self.speedtest_scheduler.configure(
+                enabled=b.get("enabled"),
+                interval_minutes=b.get("interval_minutes"),
+                max_mb=b.get("max_mb"),
+                skip_on_battery=b.get("skip_on_battery"),
+            )
+            self.cfg = config.update_section("speedtest", {
+                "scheduled_enabled": status["enabled"],
+                "interval_minutes": status["interval_minutes"],
+                "max_mb": status["max_mb"],
+                "skip_on_battery": status["skip_on_battery"],
+            })
+            return 200, status
 
         if path == "/api/v1/devices/scan":
             if self.demo:
@@ -840,6 +925,8 @@ def serve(host: str = "127.0.0.1", port: int = 8765, demo: bool = False, allow_r
                 print(f"MQTT disabled: {exc}")
                 publisher = None
         collector.start()
+    if not demo:
+        app.speedtest_scheduler.start()
     httpd = ThreadingHTTPServer((host, port), make_handler(app, allow_remote))
     httpd.daemon_threads = True
     shown = f"[{host}]" if ":" in host else host
@@ -858,6 +945,7 @@ def serve(host: str = "127.0.0.1", port: int = 8765, demo: bool = False, allow_r
     except KeyboardInterrupt:
         print("\nStopped.")
     finally:
+        app.speedtest_scheduler.stop()
         if collector:
             collector.stop()
         if publisher:

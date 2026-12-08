@@ -424,6 +424,7 @@ def build_parser() -> argparse.ArgumentParser:
   internet-monitor ask "why is my wifi slow?"   plain-language explanation
   internet-monitor history / alerts    from a running `serve`
   internet-monitor incidents list      Network Black Box: recorded outages and slowdowns
+  internet-monitor report --period 7d  24h / multi-day / weekly speed & peak-hour report
   internet-monitor readiness           can Teams, GitHub, PyPI… be reached, and how fast?
   internet-monitor repair list         safe fixes, applied only with your consent, then measured
   internet-monitor service install     run in the background at login (no admin rights)

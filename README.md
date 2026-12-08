@@ -87,6 +87,12 @@ entirely on your own computer:
 - **Live connections per app**: which programs are talking to which servers right now.
 - **Speed test**: download/upload throughput against Cloudflare, with a data cap.
 
+### 📊 Performance Reports & Peak-Hour Analysis
+- **24-hour, multi-day (1d / 2d / 3d) and weekly (7d / 30d / 90d) reports** combining **real Cloudflare download/upload speed tests** with **continuous ongoing monitoring** (adapter download/upload rates, router/internet latency, DNS lookup time, packet loss and Wi-Fi signal).
+- **Peak time vs. normal time**: groups measurements by hour of day (`00:00–23:00`) to highlight peak usage hours, peak congestion / slowest speed hours, normal median baselines and quiet off-peak hours, with interactive overlay charts and daily breakdowns.
+- **Opt-in scheduled real speed tests**: disabled by default so no background data is used without consent; configurable interval, data budget and battery-skip rule (`POST /api/v1/speedtest/schedule`).
+- **Offline exports & CLI**: export reports in HTML, PDF, Markdown, CSV or JSON from the dashboard or via `internet-monitor report --period 7d`.
+
 ### 📡 Wi-Fi analyzer
 - Signal strength (dBm, RSSI), SSID, BSSID, band, channel, frequency, link rate, security, and
   Wi-Fi generation (Wi-Fi 4/5/6/6E/7) with channel width.
@@ -216,6 +222,7 @@ internet-monitor scan                # nearby Wi-Fi access points
 internet-monitor channels            # channel congestion + recommendation
 internet-monitor diagnose            # connectivity troubleshooter
 internet-monitor speedtest           # download/upload throughput (uses up to 50 MB)
+internet-monitor report --period 7d  # 24h / 1-3d / weekly speed & peak-hour report (--format pdf|html|md|csv|json)
 internet-monitor devices --identify  # devices on your network with type, name, vendor and services
 internet-monitor devices --type MAC tv | --name MAC "Living room TV" | --update-vendors
 internet-monitor security --identify # security check: attacks, internet exposure, risky services, fixes

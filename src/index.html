@@ -61,6 +61,10 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
         <span class="nav-label">Speed Test</span>
       </a>
+      <a href="#reports" class="nav-item" id="nav-reports" data-section="reports" title="Performance Reports">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 14l4-4 4 3 5-6"/></svg>
+        <span class="nav-label">Reports</span>
+      </a>
       <a href="#history" class="nav-item" id="nav-history" data-section="history" title="History">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22,12 18,12 15,21 9,3 6,12 2,12"/></svg>
         <span class="nav-label">History</span>
@@ -695,6 +699,152 @@
       </div>
     </section>
 
+    <!-- ── PERFORMANCE REPORTS & PEAK-HOUR ANALYSIS ───────────── -->
+    <section class="section hidden" id="section-reports">
+      <div class="section-header">
+        <h1>Performance Reports &amp; Peak-Hour Analysis</h1>
+        <p>24-hour, multi-day and weekly reports combining real Cloudflare download/upload speed tests with
+          continuous ongoing traffic, latency, DNS, packet loss and Wi-Fi signal — so you can compare peak hours
+          against normal hours.</p>
+      </div>
+      <div class="empty-state" id="rep-unavailable" hidden>
+        Performance reports need real measurements. Start <code>internet-monitor serve</code> (without <code>--demo</code>)
+        and open <code>http://127.0.0.1:8765</code>.
+      </div>
+      <div id="rep-content">
+        <div class="card">
+          <div class="card-header">
+            <div class="period-group" id="rep-periods" role="group" aria-label="Report period">
+              <button type="button" class="period-btn active" data-period="24h" aria-pressed="true">24 h</button>
+              <button type="button" class="period-btn" data-period="2d" aria-pressed="false">2 days</button>
+              <button type="button" class="period-btn" data-period="3d" aria-pressed="false">3 days</button>
+              <button type="button" class="period-btn" data-period="7d" aria-pressed="false">Weekly (7 d)</button>
+              <button type="button" class="period-btn" data-period="30d" aria-pressed="false">30 days</button>
+            </div>
+            <div class="card-actions">
+              <button type="button" class="btn btn-primary btn-sm" id="btn-rep-speedtest">Run real speed test</button>
+              <button type="button" class="btn btn-outline btn-sm" id="btn-rep-refresh">Refresh</button>
+            </div>
+          </div>
+          <div class="export-row" id="rep-export-links">
+            Export report:
+            <a class="link" id="rep-exp-html" href="#reports" download>HTML</a> ·
+            <a class="link" id="rep-exp-pdf" href="#reports" download>PDF</a> ·
+            <a class="link" id="rep-exp-md" href="#reports" download>Markdown</a> ·
+            <a class="link" id="rep-exp-csv" href="#reports" download>CSV</a> ·
+            <a class="link" id="rep-exp-json" href="#reports" download>JSON</a>
+          </div>
+          <div class="small muted mt-2" id="rep-meta">Loading report…</div>
+        </div>
+
+        <div class="stats-grid mt-4" id="rep-summary"></div>
+
+        <div class="card mt-4">
+          <div class="card-header">
+            <span class="card-title">Peak Time vs. Normal Time</span>
+            <span class="small muted">Local browser time</span>
+          </div>
+          <div class="peak-grid" id="rep-peak-cards"></div>
+          <ul class="diag-evidence mt-2" id="rep-peak-findings"></ul>
+        </div>
+
+        <div class="card mt-4">
+          <div class="card-header">
+            <span class="card-title">Speed &amp; Network Parameters Over Time</span>
+            <div class="card-actions">
+              <label class="small">Overlay
+                <select class="select-sm" id="rep-param-select">
+                  <option value="internet_ms" selected>Internet latency (ms)</option>
+                  <option value="gateway_ms">Router latency (ms)</option>
+                  <option value="dns_ms">DNS lookup (ms)</option>
+                  <option value="loss_pct">Packet loss (%)</option>
+                  <option value="signal_dbm">Wi-Fi signal (dBm)</option>
+                  <option value="none">Speeds only</option>
+                </select>
+              </label>
+              <label class="small probe-label"><input type="checkbox" id="rep-show-real" checked /> Real speed tests</label>
+              <label class="small probe-label"><input type="checkbox" id="rep-show-ongoing" checked /> Ongoing traffic</label>
+              <label class="small probe-label"><input type="checkbox" id="rep-show-peak" /> Ongoing peak</label>
+            </div>
+          </div>
+          <div class="chart-box chart-box-report"><canvas id="rep-timeline-chart"></canvas></div>
+          <div class="small muted mt-2">Markers show real Cloudflare download/upload speed tests; continuous lines show ongoing adapter traffic. Shaded grey regions are monitoring gaps (sleep/shutdown).</div>
+        </div>
+
+        <div class="card mt-4">
+          <div class="card-header">
+            <span class="card-title">24-Hour Peak vs. Normal Profile</span>
+            <span class="small muted">Grouped by hour of day (00:00–23:00)</span>
+          </div>
+          <div class="chart-box chart-box-report"><canvas id="rep-hourly-chart"></canvas></div>
+        </div>
+
+        <div class="card mt-4" id="rep-daily-card" hidden>
+          <div class="card-header"><span class="card-title">Daily Breakdown</span></div>
+          <div class="table-wrapper">
+            <table class="data-table">
+              <thead><tr>
+                <th scope="col">Date</th><th scope="col">Real ↓ (avg / min–max)</th><th scope="col">Real ↑ avg</th>
+                <th scope="col">Ongoing ↓ (avg / peak)</th><th scope="col">Ongoing ↑ avg</th>
+                <th scope="col">Latency</th><th scope="col">Loss</th><th scope="col">Signal</th><th scope="col">Uptime</th><th scope="col">Tests</th>
+              </tr></thead>
+              <tbody id="rep-daily-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card mt-4">
+          <div class="card-header">
+            <span class="card-title">Real Speed Tests Recorded</span>
+            <span class="small muted" id="rep-tests-count"></span>
+          </div>
+          <div class="table-wrapper">
+            <table class="data-table">
+              <thead><tr>
+                <th scope="col">Time</th><th scope="col">Source</th><th scope="col">Download</th>
+                <th scope="col">Upload</th><th scope="col">Latency</th><th scope="col">Jitter</th><th scope="col">Data used</th>
+              </tr></thead>
+              <tbody id="rep-tests-tbody"><tr><td colspan="7" class="empty-state">Loading…</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card mt-4">
+          <div class="card-header">
+            <span class="card-title">Scheduled Real Speed Tests (Opt-In)</span>
+            <span class="small muted" id="rep-sched-status">Off by default</span>
+          </div>
+          <div class="sched-form">
+            <label class="small probe-label"><input type="checkbox" id="rep-sched-enabled" /> Run periodic real speed tests</label>
+            <label class="small">Every
+              <select class="select-sm" id="rep-sched-interval">
+                <option value="30">30 min</option>
+                <option value="60" selected>1 hour</option>
+                <option value="120">2 hours</option>
+                <option value="240">4 hours</option>
+                <option value="360">6 hours</option>
+                <option value="720">12 hours</option>
+                <option value="1440">24 hours</option>
+              </select>
+            </label>
+            <label class="small">Budget
+              <select class="select-sm" id="rep-sched-maxmb">
+                <option value="10">10 MB</option>
+                <option value="25" selected>25 MB</option>
+                <option value="50">50 MB</option>
+                <option value="100">100 MB</option>
+              </select>
+            </label>
+            <label class="small probe-label"><input type="checkbox" id="rep-sched-battery" checked /> Skip on battery</label>
+            <button type="button" class="btn btn-outline btn-sm" id="btn-rep-sched-save">Save schedule</button>
+          </div>
+          <div class="small muted mt-2" id="rep-sched-note">Disabled by default so no extra data is used unless you opt in. Enabling this builds automatic hourly speed trends for peak vs. normal comparisons.</div>
+        </div>
+
+        <ul class="diag-evidence small muted mt-4" id="rep-limitations"></ul>
+      </div>
+    </section>
+
     <!-- ── HISTORY SECTION ────────────────────────────────────── -->
     <section class="section hidden" id="section-history">
       <div class="section-header">
@@ -836,6 +986,7 @@
   <script src="js/bandwidth.js"></script>
   <script src="js/security.js"></script>
   <script src="js/insights.js"></script>
+  <script src="js/reports.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

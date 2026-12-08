@@ -73,7 +73,7 @@ run in Docker (`python:3.9-slim`, `python:3.12-slim`), which is real Linux but n
 |---|---|---|
 | 6 MCP server | not started | Planned as optional extra `.[mcp]`; the `mcp` SDK is not installed here |
 | 7 Community Network | not started | Existing `hub.py` is the starting point |
-| 8 Internet Quality Passport | not started | Storage aggregates and gaps provide the inputs |
+| 8 Internet Quality Passport | done | Performance Reports & Peak-Hour Analysis (`performance.py`) over 24 h–90 d combining real Cloudflare speed tests + continuous ongoing monitoring, exports (HTML/PDF/MD/CSV/JSON), opt-in scheduler, dashboard Reports page, CLI `report` |
 | 9 Network Digital Twin | not started | Device scans are now stored (`device_scans`) |
 | 10 IoT security intelligence | not started | Security runs are now stored (`security_runs`) |
 | 11 Community profiles and plugin SDK | partial | Declarative application profiles exist; no plugin SDK |

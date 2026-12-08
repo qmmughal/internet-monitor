@@ -279,6 +279,18 @@ def cmd_speedtest(args) -> int:
         out(f"[cyan]Testing throughput against speed.cloudflare.com (uses up to ~{args.max_mb} MB)…[/cyan]")
     r = speedtest_mod.run(max_mb=args.max_mb,
                           on_phase=None if args.json else (lambda p: out(f"  [dim]· {p}[/dim]")))
+    if r["mode"] == "live" and config.load()["storage"]["enabled"]:
+        try:
+            from .storage import Store
+            st = Store(config.load()["storage"]["path"] or None,
+                       retention_days=config.load()["storage"]["retention_days"],
+                       max_mb=config.load()["storage"]["max_mb"])
+            try:
+                st.add_speedtest(time.time(), r, trigger="manual")
+            finally:
+                st.close()
+        except Exception:
+            pass
     if args.json:
         emit_json(r)
         return EXIT_OK if r["mode"] == "live" else EXIT_UNAVAILABLE

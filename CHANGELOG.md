@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Performance Reports & Peak-Hour Analysis** (`performance.py`, Milestone 2.6 / Quality Passport):
+  - **24 h / 1d / 2d / 3d / Weekly (7d) / 30d / 90d reports** combining **real Cloudflare download/upload speed tests** with **continuous ongoing adapter download/upload monitoring, latency, DNS, packet loss and Wi-Fi signal**.
+  - **Peak time vs. normal time analysis**: 24-hour-of-day profile comparing peak usage hours, peak congestion / slowest speed hours, normal median baselines and best off-peak hours, plus multi-day daily breakdowns and Quality Passport reliability scores/grades (with monitoring gaps excluded).
+  - **Persistent speed test history** (SQLite migration 3: `speedtests` table) and **opt-in scheduled real speed tests** (`speedtest.scheduled_enabled`, off by default, configurable interval/budget and battery-skip).
+  - **API & CLI**: `GET /api/v1/reports/performance`, `GET /api/v1/reports/performance/export` (HTML, PDF, Markdown, CSV, JSON), `GET /api/v1/speedtest/history`, `GET/POST /api/v1/speedtest/schedule`, and `internet-monitor report --period 24h|2d|3d|7d`.
+  - **Dashboard page**: new **Reports** section (`src/js/reports.js`) with period switcher, interactive dual-axis speed + network parameter timeline chart, 24-hour peak-vs-normal chart, daily table, speed test log, exports and schedule controls.
+
 ## [2.0.0] — 2026-12-04
 
 Internet Monitor 2.0 keeps a durable record of your connection, explains incidents with evidence, checks

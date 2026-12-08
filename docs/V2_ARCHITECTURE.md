@@ -45,9 +45,11 @@ probes (ping/TCP/  │      │  │            │ attach(store)
 | `repairs.py` | Repair catalog, prepare/execute/verify/rollback, verification measurements | `probes`, `runner`, `config` |
 | `service.py` | Background service files and activation per OS | `runner`, `config` |
 | `commands_v2.py` | CLI for the above, reading the database directly | all of the above |
+| `performance.py` | Performance Reports, Peak-Hour Analysis, Quality Passport, opt-in speedtest scheduler | `storage`, `history`, `reports`, `collector` |
 | `src/js/insights.js` | Black Box, Readiness and Repairs dashboard pages | local API |
+| `src/js/reports.js` | Performance Reports & Peak-Hour Analysis dashboard page | local API |
 
-## Database schema (migrations 1–2)
+## Database schema (migrations 1–3)
 
 | Table | Contents | Retention |
 |---|---|---|
@@ -60,9 +62,10 @@ probes (ping/TCP/  │      │  │            │ attach(store)
 | `readiness` | Readiness results per profile | `records` |
 | `repairs` | Repair attempts with baseline and verification (tokens are never stored) | `records` |
 | `security_runs`, `device_scans` | Security check reports and device scan results | `records` |
+| `speedtests` | Real Cloudflare speed test runs (manual and opt-in scheduled) | `records` |
 | `kv` | Roll-up watermarks and small preferences | — |
 
-Migration 2 adds `samples.captive` (result of the captive-portal check, `NULL` when not checked). New migrations
+Migration 2 adds `samples.captive` (result of the captive-portal check, `NULL` when not checked). Migration 3 adds `speedtests` to persist real throughput test runs alongside continuous monitoring samples. New migrations
 append to `storage.MIGRATIONS`; applied versions are recorded in `schema_migrations`. The column list of
 migration 1 is frozen (`_SAMPLE_COLUMNS_V1`) so a new column is always added by its own migration.
 

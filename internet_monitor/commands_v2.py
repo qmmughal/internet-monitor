@@ -411,6 +411,113 @@ def cmd_db(args) -> int:
     return EXIT_OK
 
 
+# ── performance report ───────────────────────────────────────────
+
+def cmd_report(args) -> int:
+    from . import performance
+
+    try:
+        period_key, _ = performance.parse_period(args.period)
+    except ValueError as exc:
+        out(f"[red]{safe(exc)}[/red]")
+        return EXIT_USAGE
+
+    st = _store(must_exist=not args.run_speedtest)
+    if st is None:
+        return EXIT_UNAVAILABLE
+    try:
+        if args.run_speedtest:
+            from . import speedtest as speedtest_mod
+
+            if not args.json and not args.format:
+                out(f"[cyan]Running real speed test against speed.cloudflare.com (up to ~{args.max_mb} MB)…[/cyan]")
+            res = speedtest_mod.run(max_mb=args.max_mb)
+            st.add_speedtest(time.time(), res, trigger="manual")
+            st.flush()
+        rep = performance.build_report(store=st, period=period_key)
+    finally:
+        st.close()
+
+    if args.format or args.output:
+        fmt = args.format or ("pdf" if (args.output or "").lower().endswith(".pdf") else "md")
+        body, _, _ = performance.render_report(rep, fmt)
+        if args.output:
+            Path(args.output).write_bytes(body)
+            out(f"[green]✓ Wrote performance report to {safe(args.output)}[/green]")
+        elif fmt == "pdf":
+            out("[red]PDF output requires -o/--output FILE.[/red]")
+            return EXIT_USAGE
+        else:
+            sys.stdout.write(body.decode("utf-8"))
+        return EXIT_OK
+
+    if args.json:
+        emit_json(rep)
+        return EXIT_OK
+
+    cov = rep["coverage"]
+    rel = rep["reliability"]
+    sm = rep["summary"]
+    st_sm = sm["speedtest"]
+    on = sm["ongoing"]
+    par = sm["parameters"]
+
+    def fv(v, suffix=""):
+        return "—" if v is None else f"{v}{suffix}"
+
+    out(f"[bold]Performance & Peak-Hour Report — {safe(cov['period_label'])}[/bold]")
+    out(f"  Coverage: {cov['coverage_pct']}% ({cov['samples']} samples, {cov['gap_count']} gap(s)) · "
+        f"Reliability: {rel['grade'] or '—'} ({fv(rel['score'], '/100')}) · "
+        f"Uptime: {fv(rel['uptime_pct'], '%')} · Incidents: {rel['incidents_count']}\n")
+
+    rows = [
+        ["Real Download (Mbps)", fv((st_sm["download_mbps"] or {}).get("avg")),
+         fv((st_sm["download_mbps"] or {}).get("median")), fv((st_sm["download_mbps"] or {}).get("min")),
+         fv((st_sm["download_mbps"] or {}).get("max"))],
+        ["Real Upload (Mbps)", fv((st_sm["upload_mbps"] or {}).get("avg")),
+         fv((st_sm["upload_mbps"] or {}).get("median")), fv((st_sm["upload_mbps"] or {}).get("min")),
+         fv((st_sm["upload_mbps"] or {}).get("max"))],
+        ["Ongoing Download (Mbps)", fv(on["download_avg_mbps"]), fv(on["download_median_mbps"]), "—",
+         fv(on["download_peak_mbps"])],
+        ["Ongoing Upload (Mbps)", fv(on["upload_avg_mbps"]), fv(on["upload_median_mbps"]), "—",
+         fv(on["upload_peak_mbps"])],
+        ["Internet Latency (ms)", fv((par["internet_ms"] or {}).get("avg")),
+         fv((par["internet_ms"] or {}).get("median")), "—", fv((par["internet_ms"] or {}).get("max"))],
+        ["Router Latency (ms)", fv((par["gateway_ms"] or {}).get("avg")),
+         fv((par["gateway_ms"] or {}).get("median")), "—", fv((par["gateway_ms"] or {}).get("max"))],
+        ["DNS Lookup (ms)", fv((par["dns_ms"] or {}).get("avg")),
+         fv((par["dns_ms"] or {}).get("median")), "—", fv((par["dns_ms"] or {}).get("max"))],
+        ["Packet Loss (%)", fv((par["loss_pct"] or {}).get("avg")), "—", "—", fv((par["loss_pct"] or {}).get("max"))],
+        ["Wi-Fi Signal (dBm)", fv((par["signal_dbm"] or {}).get("avg")), "—",
+         fv((par["signal_dbm"] or {}).get("min")), "—"],
+    ]
+    table("Speed & Network Parameters", ["Metric", "Average", "Normal (median)", "Min", "Max / Peak"], rows)
+
+    out("\n[bold]Peak Time vs. Normal Time[/bold]")
+    for finding in rep["peak_analysis"]["findings"]:
+        out(f"  • {safe(finding)}")
+
+    if len(rep["daily_summary"]) > 1:
+        drows = [
+            [
+                d["date"],
+                fv(d["speedtest_down_avg_mbps"]),
+                fv(d["speedtest_up_avg_mbps"]),
+                f"{fv(d['ongoing_down_avg_mbps'])} / {fv(d['ongoing_down_peak_mbps'])}",
+                fv(d["internet_ms_avg"]),
+                fv(d["loss_pct_avg"]),
+                fv(d["uptime_pct"], "%"),
+                str(d["speedtest_count"]),
+            ]
+            for d in rep["daily_summary"]
+        ]
+        out("")
+        table("Daily Breakdown",
+              ["Date", "Real ↓ Mbps", "Real ↑ Mbps", "Ongoing ↓ avg/peak", "Latency ms", "Loss %", "Uptime", "Tests"],
+              drows)
+    return EXIT_OK
+
+
 # ── doctor ───────────────────────────────────────────────────────
 
 def cmd_doctor(args) -> int:
@@ -511,6 +618,18 @@ def register(sub, common) -> None:
 
     sub.add_parser("doctor", parents=[common], help="check the installation and suggest fixes") \
         .set_defaults(func=cmd_doctor)
+
+    rp_perf = sub.add_parser("report", parents=[common],
+                             help="Performance Reports & Peak-Hour Analysis (24h, 1d, 2d, 3d, 7d, 30d, 90d)")
+    rp_perf.add_argument("--period", default="24h",
+                         help="report period: 24h, 1d, 2d, 3d, 7d, week, 14d, 30d, 90d (default 24h)")
+    rp_perf.add_argument("--format", choices=["json", "md", "html", "csv", "pdf"], default=None,
+                         help="export report format")
+    rp_perf.add_argument("-o", "--output", help="write exported report to FILE")
+    rp_perf.add_argument("--run-speedtest", action="store_true",
+                         help="run a real Cloudflare speed test now before generating the report")
+    rp_perf.add_argument("--max-mb", type=int, default=25, help="data cap for --run-speedtest (default 25 MB)")
+    rp_perf.set_defaults(func=cmd_report)
 
 
 def _incidents_entry(args) -> int:

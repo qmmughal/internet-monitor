@@ -30,7 +30,8 @@ website and a refreshed dashboard demo. It is not published to PyPI.
 | 2.1 Network Black Box | done | Incidents for application failures and security changes; the `investigating` state is defined in OIIF but not used |
 | 2.2 Diagnostics / Readiness | done for readiness | Restructure `diagnose` into the full layered model (planned for 2.1) |
 | 2.3 Verified Repairs | done | Run DNS flush, DHCP renew and adapter restart on real machines (they change the system, so they were not run unattended) |
-| 2.4–2.10 | not started | MCP server, community network, quality passport, digital twin, IoT, plugin SDK, AI engineer: later 2.x releases |
+| 2.4–2.5, 2.7–2.10 | not started | MCP server, community network, digital twin, IoT, plugin SDK, AI engineer: later 2.x releases |
+| 2.6 Quality Passport (Performance Reports) | done | 24 h / 1d / 2d / 3d / weekly (7 d) / 30 d / 90 d reports combining real Cloudflare speed tests + continuous monitoring, peak-vs-normal hour analysis, exports (HTML/PDF/MD/CSV/JSON), opt-in scheduled speed tests, dashboard Reports page, CLI `report` |
 
 ### Validation still needed (cannot be done from the development machine)
 1. `internet-monitor service install` on Windows, a Linux desktop with systemd, and macOS; log out and in (or
@@ -52,4 +53,4 @@ website and a refreshed dashboard demo. It is not published to PyPI.
 ## How to resume
 1. `python -m pytest -q` and `node tests/unit.test.js` must pass.
 2. Work through "Validation still needed", recording results in the feature matrix.
-3. Then milestone 2.4 (MCP server as the optional extra `.[mcp]`).
+3. Then milestone 2.4 (MCP server as the optional extra `.[mcp]`) or 2.5 / 2.7+.

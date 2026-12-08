@@ -41,6 +41,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   BandwidthView.init();
   SecurityView.init();
   Insights.init();
+  PerformanceReports.init();
   const hash = location.hash.replace('#', '');
   if (hash) navigateTo(hash); // after detection, so sections load from the right data source
   if (DataSource.mode() === 'live') { // fill the channel map from the OS scan list without a click
@@ -140,7 +141,11 @@ function navigateTo(section) {
     if (LiveFeatures.enabled()) LiveFeatures.showAlerts();
     else Logger.renderAlerts();
   }
-  if (section === 'speedtest') ChartManager.initSpeedHistoryChart(SpeedTest.getResults());
+  if (section === 'speedtest') {
+    PerformanceReports.syncSpeedTestPage();
+    ChartManager.initSpeedHistoryChart(SpeedTest.getResults());
+  }
+  if (section === 'reports') PerformanceReports.show();
   if (section === 'apps') TrafficView.show();
   if (section === 'bandwidth') BandwidthView.show(); else BandwidthView.hide();
   if (section === 'security') SecurityView.show();

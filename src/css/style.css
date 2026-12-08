@@ -1530,3 +1530,37 @@ code {
 .sec-action { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .sec-alerts { padding: 12px 20px 16px; }
 #sec-limits { padding: 0 4px; }
+
+/* ── Performance Reports & Peak-Hour Analysis ──────────────────── */
+.period-group { display: flex; flex-wrap: wrap; gap: 6px; }
+.period-btn {
+  padding: 6px 12px;
+  border-radius: 99px;
+  border: 1px solid var(--border);
+  background: var(--bg-input);
+  color: var(--text-secondary);
+  font: 600 12px var(--font-sans);
+  cursor: pointer;
+  transition: all var(--trans);
+}
+.period-btn:hover { color: var(--text-primary); border-color: var(--border-strong); }
+.period-btn.active { background: var(--accent-glow); border-color: var(--accent); color: var(--accent); }
+.chart-box-report { height: 300px; padding: 8px 0 4px; }
+.peak-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+  margin-top: 8px;
+}
+.peak-card {
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius-sm);
+  padding: 12px;
+}
+.peak-card.peak-congestion { border-left-color: var(--accent-danger); }
+.peak-card.peak-usage { border-left-color: var(--accent-warn); }
+.peak-card.peak-quiet { border-left-color: var(--accent-3); }
+.peak-time { font-size: 20px; font-weight: 700; margin: 4px 0 2px; font-variant-numeric: tabular-nums; }
+.sched-form { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding-top: 4px; }

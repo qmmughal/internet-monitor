@@ -53,6 +53,7 @@ Design rules:
 | `standards.py` | Wi-Fi generation from the reported PHY, 6 GHz, channel width; MLO reported as unavailable |
 | `devices.py` | ARP/neighbour table parsing, OUI lookup from local files, known devices, opt-in /24 sweep, security observations |
 | `speedtest.py` | Cloudflare download/upload with data and time caps |
+| `performance.py` | 24 h–90 d Performance Reports, peak vs. normal hour analysis, Quality Passport, opt-in scheduler |
 | `survey.py` | Signal survey points (JSON) and weak-spot report |
 | `ai.py` | Redaction, prompt construction, schema validation, Anthropic SDK / OpenAI-compatible adapters, rule-based fallback |
 | `metrics.py` | Prometheus text exposition |
@@ -120,7 +121,11 @@ Add the evidence collection to `run_diagnostics()` (with a timeout) and the rule
 | GET / POST | `/api/v1/devices`, `/api/v1/devices/scan` `{probe}` | Last / new device scan |
 | POST | `/api/v1/devices/name` `{mac, name}` | Friendly name |
 | GET | `/api/v1/security` | Security observations |
-| GET / POST | `/api/v1/speedtest` `{max_mb}` | Last / new throughput test |
+| GET / POST | `/api/v1/speedtest` `{max_mb}` | Last / new throughput test (persisted to SQLite) |
+| GET | `/api/v1/speedtest/history?window=&limit=` | Persisted real speed tests |
+| GET / POST | `/api/v1/speedtest/schedule` | Opt-in scheduled real speed test status / configuration |
+| GET | `/api/v1/reports/performance?period=&utc_offset_min=` | 24 h / 1d / 2d / 3d / 7d / 30d / 90d performance & peak-hour report |
+| GET | `/api/v1/reports/performance/export?period=&format=` | Report download (`html`, `pdf`, `md`, `csv`, `json`) |
 | GET / POST | `/api/v1/survey`, `/api/v1/survey/points` `{label, samples}`, `/api/v1/survey/clear` | Survey |
 | GET | `/api/v1/ai/status` | Whether AI is enabled and where data would go |
 | POST | `/api/v1/ai/ask`, `/api/v1/ai/preview` `{question}` | Explanation / exact payload preview |
@@ -167,6 +172,7 @@ Vanilla JS, no build step, IIFE modules loaded in order:
 | `logger.js` | Browser-demo history/alerts in `localStorage` (with `mode`), CSV/JSON export |
 | `live.js` | API-backed history, alerts, channels, devices, speed test, survey, explanations |
 | `traffic.js` | Network activity card, Apps & Traffic page (interfaces, top apps, connections) |
+| `reports.js` | Performance Reports & Peak-Hour Analysis page, opt-in speedtest schedule |
 | `app.js` | Controller: polling (no overlapping requests), rendering, diagnostics card |
 
 All dynamic text is inserted with `textContent` or `escapeHTML()`; SSIDs are attacker-controlled.

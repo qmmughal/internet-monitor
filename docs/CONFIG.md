@@ -108,3 +108,21 @@ can be undone.
 ## Application profiles
 
 Custom profiles are JSON files in `<config folder>/profiles/applications/`. See [READINESS.md](READINESS.md).
+
+## Scheduled speed tests (opt-in)
+
+Disabled by default so no background data is used without user consent:
+
+```json
+"speedtest": {
+  "scheduled_enabled": false,
+  "interval_minutes": 60,
+  "max_mb": 25,
+  "skip_on_battery": true
+}
+```
+
+- `scheduled_enabled`: set `true` (or toggle in the dashboard **Reports** tab) to run periodic real speed tests against `speed.cloudflare.com`.
+- `interval_minutes`: `15`–`1440` minutes between tests.
+- `max_mb`: `5`–`200` MB data budget per scheduled test.
+- `skip_on_battery`: `true` pauses scheduled speed tests while running on battery power.
